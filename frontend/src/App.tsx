@@ -19,7 +19,6 @@ const Register = lazy(() => import('./components/register'));
 const SimulacionRoles = lazy(() => import('./components/SimulacionRoles'));
 
 const AdminDashboard = lazy(() => import('./components/usuarios/administrador/Dashboard'));
-const CajeroDashboard = lazy(() => import('./components/usuarios/cajero/Dashboard'));
 const DoctorDashboard = lazy(() => import('./components/usuarios/doctor/Dashboard'));
 const EstudianteDashboard = lazy(() => import('./components/usuarios/estudiante/Dashboard'));
 const InventarioDashboard = lazy(() => import('./components/usuarios/inventario/Dashboard'));
@@ -36,6 +35,7 @@ const AdminCitas = lazy(() => import('./components/usuarios/administrador/Citas'
 const AdminPagos = lazy(() => import('./components/usuarios/administrador/Pagos'));
 const AdminActividad = lazy(() => import('./components/usuarios/administrador/Actividad'));
 const AdminPacientes = lazy(() => import('./components/usuarios/administrador/Pacientes'));
+const AdminComprobantes = lazy(() => import('./components/usuarios/administrador/Comprobantes'));
 
 const RecepcionCitas = lazy(() => import('./components/usuarios/recepcionista/Citas'));
 const RecepcionPacientes = lazy(() => import('./components/usuarios/recepcionista/Pacientes'));
@@ -47,6 +47,7 @@ const Cursos = lazy(() => import('./components/usuarios/estudiante/Cursos'));
 const Practicas = lazy(() => import('./components/usuarios/estudiante/Practicas'));
 const EstudianteInsumos = lazy(() => import('./components/usuarios/estudiante/Insumos'));
 const EstudiantePagos = lazy(() => import('./components/usuarios/estudiante/Pagos'));
+const EstudianteComprobantes = lazy(() => import('./components/usuarios/estudiante/Comprobantes'));
 
 const DoctorPacientes = lazy(() => import('./components/usuarios/doctor/Pacientes'));
 const DoctorCitas = lazy(() => import('./components/usuarios/doctor/Citas'));
@@ -55,6 +56,7 @@ const DoctorEstudiantes = lazy(() => import('./components/usuarios/doctor/Estudi
 const DoctorHistorial = lazy(() => import('./components/usuarios/doctor/Historial'));
 const DoctorHorarios = lazy(() => import('./components/usuarios/doctor/Horarios'));
 const DoctorCursos = lazy(() => import('./components/usuarios/doctor/Cursos'));
+const DoctorHojaControl = lazy(() => import('./components/usuarios/doctor/HojaControl'));
 
 const InventarioProductos = lazy(() => import('./components/usuarios/inventario/Productos'));
 const InventarioProveedores = lazy(() => import('./components/usuarios/inventario/Proveedores'));
@@ -87,6 +89,7 @@ function App() {
           <Route path="/admin/citas" element={proteger(['administrador'], <AdminCitas />)} />
           <Route path="/admin/pagos" element={proteger(['administrador'], <AdminPagos />)} />
           <Route path="/admin/actividad" element={proteger(['administrador'], <AdminActividad />)} />
+          <Route path="/admin/comprobantes" element={proteger(['administrador'], <AdminComprobantes />)} />
           <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
 
           {/* Recepción */}
@@ -104,11 +107,8 @@ function App() {
           <Route path="/estudiante/practicas" element={proteger(['estudiante'], <Practicas />)} />
           <Route path="/estudiante/insumos" element={proteger(['estudiante'], <EstudianteInsumos />)} />
           <Route path="/estudiante/pagos" element={proteger(['estudiante'], <EstudiantePagos />)} />
+          <Route path="/estudiante/comprobantes" element={proteger(['estudiante'], <EstudianteComprobantes />)} />
           <Route path="/estudiante/*" element={<Navigate to="/estudiante/dashboard" replace />} />
-
-          {/* Cajero */}
-          <Route path="/cajero/dashboard" element={proteger(['cajero'], <CajeroDashboard />)} />
-          <Route path="/cajero/*" element={<Navigate to="/cajero/dashboard" replace />} />
 
           {/* Doctor / Docente */}
           <Route path="/doctor/dashboard" element={proteger(['doctor'], <DoctorDashboard />)} />
@@ -119,6 +119,7 @@ function App() {
           <Route path="/doctor/historial" element={proteger(['doctor'], <DoctorHistorial />)} />
           <Route path="/doctor/horarios" element={proteger(['doctor'], <DoctorHorarios />)} />
           <Route path="/doctor/cursos" element={proteger(['doctor'], <DoctorCursos />)} />
+          <Route path="/doctor/hoja-control" element={proteger(['doctor'], <DoctorHojaControl />)} />
           <Route path="/doctor/*" element={<Navigate to="/doctor/dashboard" replace />} />
 
           {/* Inventario */}

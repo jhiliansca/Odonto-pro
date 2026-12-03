@@ -1,18 +1,42 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../DashboardLayout';
+import ConfirmDialog from '../../ui/ConfirmDialog';
 import { useCurrentUserName } from '../../../hooks/useCurrentUser';
 import { soporteApi } from '../../../services/soporteApi';
 import type { ConfiguracionItem } from '../../../services/soporteApi';
+import { solvenciaApi } from '../../../services/solvenciaApi';
+import type { Hito } from '../../../services/solvenciaApi';
+import { catalogoApi } from '../../../services/catalogoApi';
+import type { Semestre } from '../../../services/catalogoApi';
 import './Configuracion.css';
 
-type Categoria = 'general' | 'seguridad' | 'notificaciones' | 'sistema';
+type Categoria = 'general' | 'seguridad' | 'notificaciones' | 'sistema' | 'hitos';
 
 const TABS: { valor: Categoria; etiqueta: string; icono: string; titulo: string }[] = [
   { valor: 'general', etiqueta: 'General', icono: 'settings', titulo: 'Configuración General' },
   { valor: 'seguridad', etiqueta: 'Seguridad', icono: 'security', titulo: 'Configuración de Seguridad' },
   { valor: 'notificaciones', etiqueta: 'Notificaciones', icono: 'notifications', titulo: 'Configuración de Notificaciones' },
   { valor: 'sistema', etiqueta: 'Sistema', icono: 'computer', titulo: 'Configuración del Sistema' },
+  { valor: 'hitos', etiqueta: 'Hitos de pago', icono: 'flag', titulo: 'Hitos de Solvencia' },
 ];
+
+interface FormularioHito {
+  semestreId: string;
+  numero: string;
+  etiqueta: string;
+  monto: string;
+  fechaLimite: string;
+  activo: boolean;
+}
+
+const formularioHitoVacio: FormularioHito = {
+  semestreId: '',
+  numero: '',
+  etiqueta: '',
+  monto: '',
+  fechaLimite: '',
+  activo: true,
+};
 
 const Configuracion: React.FC = () => {
   const userName = useCurrentUserName('Administrador');
@@ -23,6 +47,16 @@ const Configuracion: React.FC = () => {
   const [guardando, setGuardando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
+
+  const [semestres, setSemestres] = useState<Semestre[]>([]);
+  const [hitos, setHitos] = useState<Hito[]>([]);
+  const [hitosCargando, setHitosCargando] = useState(false);
+  const [hitoError, setHitoError] = useState<string | null>(null);
+  const [hitoMensaje, setHitoMensaje] = useState<string | null>(null);
+  const [formHito, setFormHito] = useState<FormularioHito>(formularioHitoVacio);
+  const [editandoHito, setEditandoHito] = useState<Hito | null>(null);
+  const [guardandoHito, setGuardandoHito] = useState(false);
+  const [hitoAEliminar, setHitoAEliminar] = useState<Hito | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -41,6 +75,102 @@ const Configuracion: React.FC = () => {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  const cargarHitos = useCallback(async () => {
+    setHitosCargando(true);
+    setHitoError(null);
+    try {
+      const [semestresData, hitosData] = await Promise.all([
+        catalogoApi.semestres(),
+        solvenciaApi.hitos(),
+      ]);
+      setSemestres(semestresData);
+      setHitos(hitosData);
+      setFormHito((anterior) =>
+        anterior.semestreId || !semestresData.length
+          ? anterior
+          : { ...anterior, semestreId: String(semestresData[0].id) },
+      );
+    } catch (err) {
+      setHitoError(err instanceof Error ? err.message : 'No se pudieron cargar los hitos.');
+    } finally {
+      setHitosCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'hitos') void cargarHitos();
+  }, [activeTab, cargarHitos]);
+
+  const cancelarEdicionHito = () => {
+    setEditandoHito(null);
+    setFormHito((anterior) => ({ ...formularioHitoVacio, semestreId: anterior.semestreId }));
+    setHitoError(null);
+  };
+
+  const editarHito = (hito: Hito) => {
+    setEditandoHito(hito);
+    setHitoMensaje(null);
+    setHitoError(null);
+    setFormHito({
+      semestreId: String(hito.semestreId),
+      numero: String(hito.numero),
+      etiqueta: hito.etiqueta,
+      monto: String(hito.monto),
+      fechaLimite: hito.fechaLimiteISO ? String(hito.fechaLimiteISO).slice(0, 10) : '',
+      activo: Boolean(hito.activo),
+    });
+  };
+
+  const guardarHito = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setHitoError(null);
+    setHitoMensaje(null);
+    if (!formHito.semestreId || !formHito.etiqueta.trim()) {
+      setHitoError('Selecciona un semestre e ingresa una etiqueta.');
+      return;
+    }
+    setGuardandoHito(true);
+    try {
+      const payload = {
+        semestreId: Number(formHito.semestreId),
+        numero: formHito.numero ? Number(formHito.numero) : undefined,
+        etiqueta: formHito.etiqueta.trim(),
+        monto: Number(formHito.monto) || 0,
+        fechaLimite: formHito.fechaLimite || null,
+        activo: formHito.activo,
+      };
+      if (editandoHito) {
+        await solvenciaApi.actualizarHito(editandoHito.id, payload);
+        setHitoMensaje('Hito actualizado correctamente.');
+      } else {
+        await solvenciaApi.crearHito(payload);
+        setHitoMensaje('Hito creado correctamente.');
+      }
+      const semestreActual = formHito.semestreId;
+      setEditandoHito(null);
+      setFormHito({ ...formularioHitoVacio, semestreId: semestreActual });
+      await cargarHitos();
+    } catch (err) {
+      setHitoError(err instanceof Error ? err.message : 'No se pudo guardar el hito.');
+    } finally {
+      setGuardandoHito(false);
+    }
+  };
+
+  const eliminarHito = async () => {
+    if (!hitoAEliminar) return;
+    try {
+      await solvenciaApi.eliminarHito(hitoAEliminar.id);
+      setHitoAEliminar(null);
+      setHitoMensaje('Hito eliminado.');
+      if (editandoHito?.id === hitoAEliminar.id) cancelarEdicionHito();
+      await cargarHitos();
+    } catch (err) {
+      setHitoAEliminar(null);
+      setHitoError(err instanceof Error ? err.message : 'No se pudo eliminar el hito.');
+    }
+  };
 
   const seccion = TABS.find((tab) => tab.valor === activeTab) ?? TABS[0];
   const visibles = useMemo(() => items.filter((item) => item.categoria === activeTab), [items, activeTab]);
@@ -139,29 +269,170 @@ const Configuracion: React.FC = () => {
           </div>
 
           <div className="config-content">
-            <div className="config-section">
-              <h2 className="section-title">{seccion.titulo}</h2>
-              <p className="section-description">
-                {visibles.length
-                  ? 'Parámetros registrados en la fuente de datos. Los cambios se guardan automáticamente.'
-                  : 'No hay registros reales registrados.'}
-              </p>
+            {activeTab === 'hitos' ? (
+              <div className="config-section">
+                <h2 className="section-title">{seccion.titulo}</h2>
+                <p className="section-description">
+                  Define los hitos y montos de pago por semestre. Los cambios afectan el cálculo de solvencia de los estudiantes.
+                </p>
 
-              <div className="config-items">
-                {visibles.map((item) => (
-                  <div key={item.id} className="config-item">
-                    <div className="config-item-info">
-                      <h3 className="config-item-title">{item.nombre}</h3>
-                      <p className="config-item-description">{item.descripcion || item.id}</p>
-                    </div>
-                    <div className="config-item-control">{control(item)}</div>
+                {hitoError && (
+                  <div className="no-results" role="alert">
+                    <span className="material-icons">error_outline</span>
+                    <p>{hitoError}</p>
                   </div>
-                ))}
+                )}
+                {hitoMensaje && <div className="section-description">{hitoMensaje}</div>}
+
+                <form className="hitos-form" onSubmit={guardarHito}>
+                  <div className="hitos-grid">
+                    <label className="hitos-field">
+                      <span>Semestre*</span>
+                      <select
+                        className="config-select"
+                        value={formHito.semestreId}
+                        onChange={(e) => setFormHito((f) => ({ ...f, semestreId: e.target.value }))}
+                        required
+                      >
+                        <option value="">Seleccionar semestre</option>
+                        {semestres.map((semestre) => (
+                          <option key={semestre.id} value={semestre.id}>{semestre.etiqueta}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="hitos-field">
+                      <span>Número</span>
+                      <input
+                        className="config-number-input"
+                        type="number"
+                        min="1"
+                        value={formHito.numero}
+                        onChange={(e) => setFormHito((f) => ({ ...f, numero: e.target.value }))}
+                        placeholder="Auto"
+                      />
+                    </label>
+                    <label className="hitos-field">
+                      <span>Etiqueta*</span>
+                      <input
+                        className="config-text-input"
+                        type="text"
+                        value={formHito.etiqueta}
+                        onChange={(e) => setFormHito((f) => ({ ...f, etiqueta: e.target.value }))}
+                        placeholder="Ej. Hito 1"
+                        required
+                      />
+                    </label>
+                    <label className="hitos-field">
+                      <span>Monto (Bs)</span>
+                      <input
+                        className="config-number-input"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={formHito.monto}
+                        onChange={(e) => setFormHito((f) => ({ ...f, monto: e.target.value }))}
+                        placeholder="0.00"
+                      />
+                    </label>
+                    <label className="hitos-field">
+                      <span>Fecha límite</span>
+                      <input
+                        className="config-text-input"
+                        type="date"
+                        value={formHito.fechaLimite}
+                        onChange={(e) => setFormHito((f) => ({ ...f, fechaLimite: e.target.value }))}
+                      />
+                    </label>
+                    <label className="hitos-check">
+                      <input
+                        type="checkbox"
+                        checked={formHito.activo}
+                        onChange={(e) => setFormHito((f) => ({ ...f, activo: e.target.checked }))}
+                      />
+                      <span>Activo</span>
+                    </label>
+                  </div>
+                  <div className="hitos-actions">
+                    {editandoHito && (
+                      <button type="button" className="cancel-button" onClick={cancelarEdicionHito}>
+                        Cancelar
+                      </button>
+                    )}
+                    <button type="submit" className="submit-button" disabled={guardandoHito}>
+                      {guardandoHito ? 'Guardando...' : editandoHito ? 'Guardar cambios' : 'Agregar hito'}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="config-items">
+                  {hitosCargando ? (
+                    <div className="no-results">
+                      <span className="material-icons">hourglass_empty</span>
+                      <p>Cargando hitos...</p>
+                    </div>
+                  ) : hitos.length === 0 ? (
+                    <div className="no-results">
+                      <span className="material-icons">flag</span>
+                      <p>No hay hitos registrados. Agrega el primero con el formulario.</p>
+                    </div>
+                  ) : (
+                    hitos.map((hito) => (
+                      <div key={hito.id} className="config-item">
+                        <div className="config-item-info">
+                          <h3 className="config-item-title">Hito {hito.numero} · {hito.etiqueta}</h3>
+                          <p className="config-item-description">
+                            {hito.semestre} · Bs {Number(hito.monto).toFixed(2)} · Límite {hito.fechaLimite || '—'} ·{' '}
+                            {hito.activo ? 'Activo' : 'Inactivo'}
+                          </p>
+                        </div>
+                        <div className="config-item-control">
+                          <button type="button" className="view-all-button" onClick={() => editarHito(hito)}>
+                            Editar
+                          </button>
+                          <button type="button" className="cancel-button" onClick={() => setHitoAEliminar(hito)}>
+                            Eliminar
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="config-section">
+                <h2 className="section-title">{seccion.titulo}</h2>
+                <p className="section-description">
+                  {visibles.length
+                    ? 'Parámetros registrados en la fuente de datos. Los cambios se guardan automáticamente.'
+                    : 'No hay registros reales registrados.'}
+                </p>
+
+                <div className="config-items">
+                  {visibles.map((item) => (
+                    <div key={item.id} className="config-item">
+                      <div className="config-item-info">
+                        <h3 className="config-item-title">{item.nombre}</h3>
+                        <p className="config-item-description">{item.descripcion || item.id}</p>
+                      </div>
+                      <div className="config-item-control">{control(item)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {hitoAEliminar && (
+        <ConfirmDialog
+          title="Eliminar hito"
+          message={`¿Deseas eliminar el hito "${hitoAEliminar.etiqueta}"? Los comprobantes asociados quedarán sin hito.`}
+          confirmLabel="Eliminar"
+          onConfirm={() => void eliminarHito()}
+          onCancel={() => setHitoAEliminar(null)}
+        />
+      )}
     </DashboardLayout>
   );
 };

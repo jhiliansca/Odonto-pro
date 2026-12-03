@@ -211,7 +211,6 @@ const Register: React.FC = () => {
                   <option value="estudiante">Estudiante</option>
                   <option value="recepcionista">Recepcionista</option>
                   <option value="inventario">Encargado de Inventario</option>
-                  <option value="cajero">Cajero</option>
                   <option value="proveedor">Proveedor</option>
                 </select>
               </div>
