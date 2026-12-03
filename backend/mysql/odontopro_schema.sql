@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `apellido` VARCHAR(100) DEFAULT NULL,
   `email` VARCHAR(150) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
-  `rol` ENUM('administrador','docente','estudiante','recepcionista','inventario','cajero','proveedor') NOT NULL,
+  `rol` ENUM('administrador','docente','estudiante','recepcionista','inventario','proveedor') NOT NULL,
   `telefono` VARCHAR(30) DEFAULT NULL,
   `ci` VARCHAR(30) DEFAULT NULL,
   `direccion` VARCHAR(200) DEFAULT NULL,
@@ -228,6 +228,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `proveedor_id` INT DEFAULT NULL,
   `estado` ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
   `observaciones` TEXT DEFAULT NULL,
+  `codigo` VARCHAR(30) DEFAULT NULL,
   `fecha_registro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_usuarios_email` (`email`),
@@ -407,6 +408,116 @@ CREATE TABLE IF NOT EXISTS `insumos_solicitud_detalle` (
   KEY `idx_detalle_solicitud` (`solicitud_id`),
   CONSTRAINT `fk_detalle_solicitud` FOREIGN KEY (`solicitud_id`)
     REFERENCES `insumos_solicitudes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------------------------------
+-- Solvencia por comprobante (factura) e hitos de pago
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `hitos` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `semestre_id` INT NOT NULL,
+  `numero` INT NOT NULL,
+  `etiqueta` VARCHAR(120) NOT NULL,
+  `monto` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `fecha_limite` DATE DEFAULT NULL,
+  `activo` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_hitos_semestre_numero` (`semestre_id`, `numero`),
+  KEY `idx_hitos_semestre` (`semestre_id`),
+  CONSTRAINT `fk_hitos_semestre` FOREIGN KEY (`semestre_id`)
+    REFERENCES `semestres` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `comprobantes` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `estudiante_id` INT NOT NULL,
+  `semestre_id` INT DEFAULT NULL,
+  `hito_id` INT DEFAULT NULL,
+  `asignatura_id` INT DEFAULT NULL,
+  `docente_id` INT DEFAULT NULL,
+  `alcance` ENUM('hito','semestre') NOT NULL DEFAULT 'hito',
+  `monto` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `imagen` LONGTEXT,
+  `estado` ENUM('pendiente','aprobado','rechazado') NOT NULL DEFAULT 'pendiente',
+  `observaciones` VARCHAR(255) DEFAULT NULL,
+  `revisado_por` INT DEFAULT NULL,
+  `revisado_en` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_comprobantes_estudiante` (`estudiante_id`),
+  KEY `idx_comprobantes_semestre` (`semestre_id`),
+  KEY `idx_comprobantes_hito` (`hito_id`),
+  KEY `idx_comprobantes_estado` (`estado`),
+  CONSTRAINT `fk_comprobantes_estudiante` FOREIGN KEY (`estudiante_id`)
+    REFERENCES `usuarios` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_comprobantes_semestre` FOREIGN KEY (`semestre_id`)
+    REFERENCES `semestres` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_comprobantes_hito` FOREIGN KEY (`hito_id`)
+    REFERENCES `hitos` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_comprobantes_asignatura` FOREIGN KEY (`asignatura_id`)
+    REFERENCES `asignaturas` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_comprobantes_docente` FOREIGN KEY (`docente_id`)
+    REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_comprobantes_revisor` FOREIGN KEY (`revisado_por`)
+    REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------------------------------
+-- Hoja de control de autorización y despacho de insumos (docente)
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `hojas_control` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `docente_id` INT NOT NULL,
+  `estudiante_id` INT NOT NULL,
+  `asignatura_id` INT DEFAULT NULL,
+  `semestre_id` INT DEFAULT NULL,
+  `procedimiento_id` INT DEFAULT NULL,
+  `gestion` VARCHAR(20) NOT NULL DEFAULT 'II-2026',
+  `solvencia` ENUM('solvente','pendiente','no_solvente') NOT NULL DEFAULT 'pendiente',
+  `estado` ENUM('borrador','autorizada','despachada') NOT NULL DEFAULT 'borrador',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_hojas_docente` (`docente_id`),
+  KEY `idx_hojas_estudiante` (`estudiante_id`),
+  KEY `idx_hojas_semestre` (`semestre_id`),
+  CONSTRAINT `fk_hojas_docente` FOREIGN KEY (`docente_id`)
+    REFERENCES `usuarios` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_hojas_estudiante` FOREIGN KEY (`estudiante_id`)
+    REFERENCES `usuarios` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_hojas_asignatura` FOREIGN KEY (`asignatura_id`)
+    REFERENCES `asignaturas` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_hojas_semestre` FOREIGN KEY (`semestre_id`)
+    REFERENCES `semestres` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_hojas_procedimiento` FOREIGN KEY (`procedimiento_id`)
+    REFERENCES `procedimientos` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `hoja_control_lineas` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `hoja_id` BIGINT NOT NULL,
+  `hito` VARCHAR(60) DEFAULT NULL,
+  `tratamiento` VARCHAR(220) NOT NULL,
+  `insumo` VARCHAR(220) NOT NULL,
+  `material_id` INT DEFAULT NULL,
+  `cantidad` DECIMAL(12,3) NOT NULL DEFAULT 1,
+  `unidad` VARCHAR(40) DEFAULT NULL,
+  `autorizado` TINYINT(1) NOT NULL DEFAULT 0,
+  `fecha_autorizacion` DATE DEFAULT NULL,
+  `despachado` TINYINT(1) NOT NULL DEFAULT 0,
+  `fecha_despacho` DATETIME DEFAULT NULL,
+  `es_extra` TINYINT(1) NOT NULL DEFAULT 0,
+  `orden` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_hcl_hoja` (`hoja_id`),
+  KEY `idx_hcl_material` (`material_id`),
+  CONSTRAINT `fk_hcl_hoja` FOREIGN KEY (`hoja_id`)
+    REFERENCES `hojas_control` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_hcl_material` FOREIGN KEY (`material_id`)
+    REFERENCES `materiales` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `pagos` (

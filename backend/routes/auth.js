@@ -37,11 +37,12 @@ const USER_FIELDS = `
   u.proveedor_id AS proveedorId,
   u.estado,
   u.observaciones,
+  u.codigo,
   DATE_FORMAT(u.fecha_registro, '%d/%m/%Y') AS fechaRegistro,
   u.fecha_registro AS fechaRegistroISO
 `;
 
-const ROLES = ['administrador', 'docente', 'recepcionista', 'estudiante', 'inventario', 'cajero', 'proveedor'];
+const ROLES = ['administrador', 'docente', 'recepcionista', 'estudiante', 'inventario', 'proveedor'];
 const GENEROS = ['femenino', 'masculino', 'otro', 'prefiero_no_decir'];
 
 function normalizarRol(valor) {

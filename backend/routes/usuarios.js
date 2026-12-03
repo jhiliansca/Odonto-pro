@@ -5,7 +5,7 @@ const { USER_FIELDS, ensureProveedor } = require('./auth');
 
 const router = express.Router();
 
-const ROLE_VALUES = ['administrador', 'docente', 'recepcionista', 'estudiante', 'inventario', 'cajero', 'proveedor'];
+const ROLE_VALUES = ['administrador', 'docente', 'recepcionista', 'estudiante', 'inventario', 'proveedor'];
 
 router.get(
   '/',

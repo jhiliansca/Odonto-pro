@@ -126,6 +126,10 @@ async function main() {
     conexion = await mysql.createConnection(CONFIG);
 
     const tablas = [
+      "comprobantes",
+      "hoja_control_lineas",
+      "hojas_control",
+      "hitos",
       "pagos",
       "insumos_solicitud_detalle",
       "insumos_solicitudes",
@@ -152,9 +156,8 @@ async function main() {
     const doctor = usuarios.get("docente@odontopro.local");
     const estudiante = usuarios.get("estudiante@odontopro.local");
     const recepcion = usuarios.get("recepcionista@odontopro.local");
-    const cajero = usuarios.get("cajero@odontopro.local");
     const proveedor = usuarios.get("proveedor@odontopro.local");
-    if (!admin || !doctor || !estudiante || !recepcion || !cajero || !proveedor) {
+    if (!admin || !doctor || !estudiante || !recepcion || !proveedor) {
       throw new Error("Faltan usuarios demo. Ejecuta primero npm run db:users");
     }
 
@@ -334,13 +337,152 @@ async function main() {
       pagos
     );
 
+    /* --------------------- Hitos, comprobantes y hojas --------------------- */
+    const [filasSemestres] = await conexion.query(
+      "SELECT id, numero, etiqueta FROM semestres ORDER BY numero ASC"
+    );
+    const semestresRelevantes = filasSemestres.filter((semestre) =>
+      [6, 7, 8, 9].includes(Number(semestre.numero))
+    );
+    const hitosFilas = [];
+    for (const semestre of semestresRelevantes) {
+      ["Matrícula", "Primer hito", "Segundo hito", "Tercer hito"].forEach((etiqueta, indice) => {
+        hitosFilas.push([
+          semestre.id,
+          indice + 1,
+          etiqueta,
+          [0, 350, 350, 350][indice],
+          soloFecha(15 + indice * 30),
+        ]);
+      });
+    }
+    await insertarLotes(
+      conexion,
+      "hitos",
+      ["semestre_id", "numero", "etiqueta", "monto", "fecha_limite"],
+      hitosFilas
+    );
+
+    const [filasHitos] = await conexion.query(
+      "SELECT id, semestre_id, numero FROM hitos ORDER BY semestre_id ASC, numero ASC"
+    );
+    const [filasEstudiantes] = await conexion.query(
+      "SELECT id, codigo, semestre FROM usuarios WHERE rol = 'estudiante' ORDER BY id ASC"
+    );
+    const [filasDocentes] = await conexion.query(
+      "SELECT id FROM usuarios WHERE rol = 'docente' ORDER BY id ASC"
+    );
+
+    const idSemestreDe = (estudiante) =>
+      (semestresRelevantes.find((semestre) => String(semestre.numero) === String(estudiante.semestre)) ||
+        semestresRelevantes[0] || {}).id;
+    const hitosDeSemestre = (semestreId) => filasHitos.filter((hito) => hito.semestre_id === semestreId);
+
+    const estadosComprobante = ["aprobado", "pendiente", "rechazado"];
+    const comprobantesFilas = [];
+    filasEstudiantes.forEach((estudiante, indice) => {
+      const semestreId = idSemestreDe(estudiante);
+      if (!semestreId) return;
+      const hitos = hitosDeSemestre(semestreId);
+      const docenteId = filasDocentes.length ? filasDocentes[indice % filasDocentes.length].id : null;
+      if (indice < 2) {
+        // Estudiantes solventes: todos los hitos aprobados.
+        for (const hito of hitos) {
+          comprobantesFilas.push([
+            estudiante.id, semestreId, hito.id, null, docenteId, "hito",
+            350, `comprobante-demo-${indice + 1}-${hito.numero}.png`, "aprobado", null,
+            admin.id, fechaRelativa(-20 + indice, "10:00:00"),
+          ]);
+        }
+      } else {
+        const hito = hitos[indice % Math.max(1, hitos.length)] || null;
+        comprobantesFilas.push([
+          estudiante.id, semestreId, hito ? hito.id : null, null, docenteId, "hito",
+          350, `comprobante-demo-${indice + 1}.png`, estadosComprobante[indice % estadosComprobante.length],
+          indice % 3 === 2 ? "Monto ilegible, vuelva a subir la factura." : null,
+          indice % 3 === 2 ? admin.id : null,
+          fechaRelativa(-18 + indice * 2, "11:00:00"),
+        ]);
+      }
+    });
+    await insertarLotes(
+      conexion,
+      "comprobantes",
+      ["estudiante_id", "semestre_id", "hito_id", "asignatura_id", "docente_id", "alcance", "monto", "imagen", "estado", "observaciones", "revisado_por", "created_at"],
+      comprobantesFilas
+    );
+
+    const tratamientosHoja = [
+      "Placa con tornillo de expansión",
+      "Klammt",
+      "Profilaxis y fluorización",
+    ];
+    const hojaTitulares = [
+      { estudiante: filasEstudiantes[0], docente: filasDocentes[0], estado: "autorizada" },
+      { estudiante: filasEstudiantes[1], docente: filasDocentes[0], estado: "despachada" },
+      { estudiante: filasEstudiantes[2], docente: filasDocentes[1] || filasDocentes[0], estado: "borrador" },
+    ].filter((titular) => titular.estudiante && titular.docente);
+
+    const hojasFilas = hojaTitulares.map((titular, indice) => {
+      const semestreId = idSemestreDe(titular.estudiante);
+      return [
+        titular.docente.id,
+        titular.estudiante.id,
+        null,
+        semestreId || null,
+        null,
+        "II-2026",
+        indice === 2 ? "no_solvente" : "solvente",
+        titular.estado,
+        fechaRelativa(-10 + indice * 3, "09:00:00"),
+        fechaRelativa(-10 + indice * 3, "09:00:00"),
+      ];
+    });
+    await insertarLotes(
+      conexion,
+      "hojas_control",
+      ["docente_id", "estudiante_id", "asignatura_id", "semestre_id", "procedimiento_id", "gestion", "solvencia", "estado", "created_at", "updated_at"],
+      hojasFilas
+    );
+
+    const [filasHojas] = await conexion.query("SELECT id, estado FROM hojas_control ORDER BY id ASC");
+    const lineasHoja = [];
+    filasHojas.forEach((hoja, hojaIndice) => {
+      for (let lineaIndice = 0; lineaIndice < 3; lineaIndice += 1) {
+        const material = filasMateriales[(hojaIndice * 3 + lineaIndice) % filasMateriales.length];
+        const autorizado = hoja.estado === "autorizada" || hoja.estado === "despachada";
+        const despachado = hoja.estado === "despachada";
+        lineasHoja.push([
+          hoja.id,
+          `Hito ${lineaIndice + 1}`,
+          tratamientosHoja[lineaIndice % tratamientosHoja.length],
+          material.nombre,
+          material.id,
+          1 + lineaIndice,
+          "unidad",
+          autorizado ? 1 : 0,
+          autorizado ? soloFecha(-8 + hojaIndice) : null,
+          despachado ? 1 : 0,
+          despachado ? fechaRelativa(-8 + hojaIndice, "10:30:00") : null,
+          hojaIndice === 0 && lineaIndice === 2 ? 1 : 0,
+          lineaIndice + 1,
+        ]);
+      }
+    });
+    await insertarLotes(
+      conexion,
+      "hoja_control_lineas",
+      ["hoja_id", "hito", "tratamiento", "insumo", "material_id", "cantidad", "unidad", "autorizado", "fecha_autorizacion", "despachado", "fecha_despacho", "es_extra", "orden"],
+      lineasHoja
+    );
+
     const actividades = [
       [admin, "Inició sesión en el panel administrativo", "login"],
       [doctor, "Registró una nueva cita clínica", "event"],
       [recepcion, "Actualizó la ficha de un paciente", "person"],
       [estudiante, "Registró una práctica de operatoria", "school"],
       [proveedor, "Actualizó el catálogo de insumos", "local_shipping"],
-      [cajero, "Verificó un comprobante de pago", "payments"],
+      [admin, "Verificó un comprobante de pago", "payments"],
       [admin, "Generó un reporte de indicadores", "assessment"],
       [doctor, "Completó un historial clínico", "assignment"],
       [recepcion, "Confirmó una cita pendiente", "event_available"],
@@ -476,6 +618,10 @@ async function main() {
         (SELECT COUNT(*) FROM cursos) AS cursos,
         (SELECT COUNT(*) FROM practicas) AS practicas,
         (SELECT COUNT(*) FROM pagos) AS pagos,
+        (SELECT COUNT(*) FROM hitos) AS hitos,
+        (SELECT COUNT(*) FROM comprobantes) AS comprobantes,
+        (SELECT COUNT(*) FROM hojas_control) AS hojas,
+        (SELECT COUNT(*) FROM hoja_control_lineas) AS hojaLineas,
         (SELECT COUNT(*) FROM transacciones) AS transacciones,
         (SELECT COUNT(*) FROM reportes) AS reportes,
         (SELECT COUNT(*) FROM actividad) AS actividad,
