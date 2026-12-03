@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import DashboardLayout from './DashboardLayout';
 import './Seccion.css';
 
-type UserType = 'administrador' | 'cajero' | 'doctor' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
+type UserType = 'administrador' | 'doctor' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
 
 interface SeccionProps {
   userType: UserType;

@@ -54,6 +54,7 @@ const getMenuGroups = (userType: UserType): MenuGroup[] => {
                 { path: '/admin/pagos', icon: 'payments', label: 'Pagos' },
                 { path: '/admin/inventario', icon: 'inventory', label: 'Inventario' },
                 { path: '/admin/reportes', icon: 'assessment', label: 'Reportes' },
+                { path: '/admin/comprobantes', icon: 'receipt_long', label: 'Comprobantes' },
                 { path: '/admin/actividad', icon: 'history', label: 'Actividad' },
               ],
             },
@@ -77,13 +78,6 @@ const getMenuGroups = (userType: UserType): MenuGroup[] => {
               ],
             },
       ];
-    case 'cajero':
-      return [
-        {
-          title: 'Principal',
-          items: [{ path: '/cajero/dashboard', icon: 'dashboard', label: 'Dashboard' }],
-        },
-      ];
     case 'doctor':
       return [
         {
@@ -103,6 +97,7 @@ const getMenuGroups = (userType: UserType): MenuGroup[] => {
           title: 'Docencia',
           items: [
             { path: '/doctor/estudiantes', icon: 'school', label: 'Estudiantes' },
+            { path: '/doctor/hoja-control', icon: 'inventory_2', label: 'Hoja de Control' },
             { path: '/doctor/cursos', icon: 'book', label: 'Cursos y módulos' },
             { path: '/doctor/horarios', icon: 'schedule', label: 'Horarios' },
           ],
@@ -128,6 +123,7 @@ const getMenuGroups = (userType: UserType): MenuGroup[] => {
           items: [
             { path: '/estudiante/cursos', icon: 'book', label: 'Cursos' },
             { path: '/estudiante/pagos', icon: 'payments', label: 'Mis Pagos' },
+            { path: '/estudiante/comprobantes', icon: 'receipt_long', label: 'Solvencia' },
           ],
         },
       ];

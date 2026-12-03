@@ -10,6 +10,8 @@ import RecentActivity from './features/RecentActivity';
 import InventorySummary from './features/InventorySummary';
 import { clinicaApi } from '../../../services/clinicaApi';
 import type { ClinicaResumen, Cita } from '../../../services/clinicaApi';
+import { panelApi } from '../../../services/panelApi';
+import type { PanelAdmin } from '../../../services/panelApi';
 import { useCurrentUserName } from '../../../hooks/useCurrentUser';
 
 const AdminDashboard: React.FC = () => {
@@ -17,21 +19,24 @@ const AdminDashboard: React.FC = () => {
   const userName = useCurrentUserName();
   const [resumen, setResumen] = useState<ClinicaResumen | null>(null);
   const [citas, setCitas] = useState<Cita[]>([]);
+  const [panel, setPanel] = useState<PanelAdmin | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     let activo = true;
-    Promise.all([clinicaApi.resumen(), clinicaApi.citas()])
-      .then(([datosResumen, datosCitas]) => {
+    Promise.all([clinicaApi.resumen(), clinicaApi.citas(), panelApi.admin().catch(() => null)])
+      .then(([datosResumen, datosCitas, datosPanel]) => {
         if (activo) {
           setResumen(datosResumen);
           setCitas(datosCitas);
+          setPanel(datosPanel);
         }
       })
       .catch(() => {
         if (activo) {
           setResumen(null);
           setCitas([]);
+          setPanel(null);
         }
       })
       .finally(() => { if (activo) setCargando(false); });
@@ -94,6 +99,36 @@ const AdminDashboard: React.FC = () => {
             icon="event"
             color="#f59e0b"
             onClick={() => navigate('/admin/citas')}
+          />
+        </div>
+
+        <div className="stats-grid">
+          <Card
+            title="Comprobantes pendientes"
+            value={panel?.comprobantes.pendientes ?? '—'}
+            icon="receipt_long"
+            color="#f59e0b"
+            onClick={() => navigate('/admin/comprobantes')}
+          />
+          <Card
+            title="Comprobantes aprobados"
+            value={panel?.comprobantes.aprobados ?? '—'}
+            icon="verified"
+            color="#16a34a"
+            onClick={() => navigate('/admin/comprobantes')}
+          />
+          <Card
+            title="Hojas de control"
+            value={panel?.hojas.total ?? '—'}
+            icon="assignment"
+            color="#7c3aed"
+          />
+          <Card
+            title="Insumos con stock bajo"
+            value={panel?.inventario.stockBajo ?? '—'}
+            icon="warning_amber"
+            color="#dc2626"
+            onClick={() => navigate('/admin/inventario')}
           />
         </div>
 

@@ -5,6 +5,8 @@ import Card from '../Card';
 import MiniBars from '../MiniBars';
 import { clinicaApi } from '../../../services/clinicaApi';
 import type { Cita, ClinicaResumen, Persona, Tratamiento } from '../../../services/clinicaApi';
+import { panelApi } from '../../../services/panelApi';
+import type { PanelDocente } from '../../../services/panelApi';
 import { useCurrentUser, useCurrentUserName } from '../../../hooks/useCurrentUser';
 import './Dashboard.css';
 
@@ -35,6 +37,7 @@ const DoctorDashboard: React.FC = () => {
   const [citas, setCitas] = useState<Cita[]>([]);
   const [tratamientos, setTratamientos] = useState<Tratamiento[]>([]);
   const [estudiantes, setEstudiantes] = useState<Persona[]>([]);
+  const [panel, setPanel] = useState<PanelDocente | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,17 +45,19 @@ const DoctorDashboard: React.FC = () => {
     let activo = true;
     const cargar = async () => {
       try {
-        const [resumenApi, citasApi, tratamientosApi, estudiantesApi] = await Promise.all([
+        const [resumenApi, citasApi, tratamientosApi, estudiantesApi, panelApiData] = await Promise.all([
           clinicaApi.resumen(),
           clinicaApi.citas(),
           clinicaApi.tratamientos(),
           clinicaApi.estudiantes(),
+          user?.id != null ? panelApi.docente(user.id).catch(() => null) : Promise.resolve(null),
         ]);
         if (!activo) return;
         setResumen(resumenApi);
         setCitas(user?.id != null ? citasApi.filter(cita => cita.doctor_id === user.id) : citasApi);
         setTratamientos(tratamientosApi);
         setEstudiantes(estudiantesApi);
+        setPanel(panelApiData);
       } catch {
         if (activo) setError('No fue posible cargar los datos reales.');
       } finally {
@@ -131,6 +136,36 @@ const DoctorDashboard: React.FC = () => {
             icon="school"
             color="#8b5cf6"
             onClick={() => navigate('/doctor/estudiantes')}
+          />
+        </div>
+
+        <div className="stats-grid">
+          <Card
+            title="Hojas de Control"
+            value={panel?.hojas.total ?? '—'}
+            icon="assignment"
+            color="#7c3aed"
+            onClick={() => navigate('/doctor/hoja-control')}
+          />
+          <Card
+            title="Hojas autorizadas"
+            value={panel?.hojas.autorizadas ?? '—'}
+            icon="verified"
+            color="#16a34a"
+            onClick={() => navigate('/doctor/hoja-control')}
+          />
+          <Card
+            title="Hojas despachadas"
+            value={panel?.hojas.despachadas ?? '—'}
+            icon="local_shipping"
+            color="#0ea5e9"
+            onClick={() => navigate('/doctor/hoja-control')}
+          />
+          <Card
+            title="Comprobantes pendientes"
+            value={panel?.comprobantes.pendientes ?? '—'}
+            icon="receipt_long"
+            color="#f59e0b"
           />
         </div>
 
