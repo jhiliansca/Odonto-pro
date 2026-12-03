@@ -126,7 +126,7 @@ const Register: React.FC = () => {
             <img src="/logoclinica.jpg" alt="Logo" />
             <div>
               <h2>Clínica Odontológica Unifranz</h2>
-              <p>Portal de usuarios</p>
+              <p>Portal de usuarios · OdontoPro</p>
             </div>
           </div>
           <div className="auth-brand-quote">

@@ -68,7 +68,7 @@ const Login: React.FC = () => {
             <img src="/logoclinica.jpg" alt="Logo Clínica Odontológica Unifranz" />
             <div>
               <h2>Clínica Odontológica Unifranz</h2>
-              <p>Sistema de gestión odontológica Odonto-Pro</p>
+              <p>Sistema de gestión odontológica <strong>OdontoPro</strong></p>
             </div>
           </div>
           <div className="auth-brand-quote">

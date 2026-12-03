@@ -52,7 +52,7 @@ const Footer: React.FC = () => {
       </div>
 
       <div className="footer-bottom">
-        <p>© 2026 Clínica Odontológica Unifranz - Todos los derechos reservados</p>
+        <p>© 2026 OdontoPro · Clínica Odontológica Unifranz - Todos los derechos reservados</p>
         <p className="footer-links">
           <a href="/privacidad">Política de Privacidad</a> | 
           <a href="/terminos">Términos y Condiciones</a>

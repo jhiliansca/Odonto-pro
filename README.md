@@ -1,4 +1,4 @@
-ODONTO - PRO
+OdontoPro
 
 
 Otros comandos (disponibles desde la raíz):
