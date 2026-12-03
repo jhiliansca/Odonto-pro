@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `apellido` VARCHAR(100) DEFAULT NULL,
   `email` VARCHAR(150) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
-  `rol` ENUM('administrador','cajero','doctor','estudiante','inventario','proveedor') NOT NULL,
+  `rol` ENUM('administrador','docente','estudiante','recepcionista','inventario','proveedor') NOT NULL,
   `telefono` VARCHAR(30) DEFAULT NULL,
   `ci` VARCHAR(30) DEFAULT NULL,
   `especialidad` VARCHAR(120) DEFAULT NULL,

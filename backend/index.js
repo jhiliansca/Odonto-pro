@@ -10,7 +10,8 @@ const app = express();
 const port = Number(process.env.PORT || 3001);
 
 // Middleware
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: "12mb" }));
+app.use(bodyParser.urlencoded({ extended: true, limit: "12mb" }));
 app.use(cors());
 
 // Endpoint: guardar contacto
@@ -100,6 +101,9 @@ const reportesRouter = require("./routes/reportes");
 const inventarioRouter = require("./routes/inventario");
 const usuariosRouter = require("./routes/usuarios");
 const soporteRouter = require("./routes/soporte");
+const solvenciaRouter = require("./routes/solvencia");
+const hojaControlRouter = require("./routes/hojaControl");
+const panelRouter = require("./routes/panel");
 
 app.use("/api", catalogoRouter);
 app.use("/api/auth", authRouter);
@@ -108,8 +112,11 @@ app.use("/api/academico", academicoRouter);
 app.use("/api", reportesRouter);
 app.use("/api", inventarioRouter);
 app.use("/api", soporteRouter);
+app.use("/api", hojaControlRouter);
 app.use("/api", usuariosRouter);
 app.use("/api", analiticaRouter);
+app.use("/api", solvenciaRouter);
+app.use("/api", panelRouter);
 
 app.use((_req, res) => res.status(404).json({ error: "Ruta no encontrada" }));
 

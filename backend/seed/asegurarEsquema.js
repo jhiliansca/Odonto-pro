@@ -21,6 +21,7 @@ const COLUMNAS_POR_TABLA = {
     ["grupo", "VARCHAR(40) DEFAULT NULL"],
     ["turno", "VARCHAR(40) DEFAULT NULL"],
     ["observaciones", "TEXT DEFAULT NULL"],
+    ["codigo", "VARCHAR(30) DEFAULT NULL"],
   ],
   materiales: [
     ["requiere_caducidad", "TINYINT(1) NOT NULL DEFAULT 0"],
@@ -42,6 +43,20 @@ async function asegurarColumnas(conexion, tabla, columnas) {
   }
 }
 
+async function asegurarRolUsuarios(conexion) {
+  const [columnas] = await conexion.query(
+    `SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'rol'`
+  );
+  const tipo = columnas[0] ? String(columnas[0].COLUMN_TYPE) : '';
+  if (tipo.includes("'cajero'")) {
+    await conexion.query("UPDATE usuarios SET rol = 'recepcionista' WHERE rol = 'cajero'");
+    await conexion.query(
+      "ALTER TABLE `usuarios` MODIFY COLUMN `rol` ENUM('administrador','docente','estudiante','recepcionista','inventario','proveedor') NOT NULL"
+    );
+  }
+}
+
 async function asegurarEsquema() {
   const conexion = await mysql.createConnection({
     host: process.env.DB_HOST || "localhost",
@@ -59,10 +74,12 @@ async function asegurarEsquema() {
     for (const [tabla, columnas] of Object.entries(COLUMNAS_POR_TABLA)) {
       await asegurarColumnas(conexion, tabla, columnas);
     }
+    await asegurarRolUsuarios(conexion);
     await conexion.query(fs.readFileSync(SCHEMA_PATH, "utf8"));
     for (const [tabla, columnas] of Object.entries(COLUMNAS_POR_TABLA)) {
       await asegurarColumnas(conexion, tabla, columnas);
     }
+    await asegurarRolUsuarios(conexion);
     await conexion.query(`CREATE TABLE IF NOT EXISTS reportes (
       id BIGINT NOT NULL AUTO_INCREMENT, tipo VARCHAR(60) NOT NULL, modulo VARCHAR(60) NOT NULL, titulo VARCHAR(200) NOT NULL,
       descripcion TEXT DEFAULT NULL, parametros JSON DEFAULT NULL, datos JSON DEFAULT NULL, generado_por VARCHAR(150) DEFAULT NULL,
