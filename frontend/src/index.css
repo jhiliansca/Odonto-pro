@@ -34,21 +34,22 @@
   --info: #0284c7;
   --info-bg: #e0f2fe;
 
-  /* Neutros */
-  --text: #0f172a;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --bg: #f1f5f9;
-  --bg-muted: #eef2f7;
+  /* Neutros · con tinte menta suave para una sensación clínica y cálida */
+  --text: #102a29;
+  --text-primary: #102a29;
+  --text-secondary: #4b6b66;
+  --text-muted: #6f8e89;
+  --border: #e1efeb;
+  --border-strong: #c7dbd5;
+  --bg: #f2f9f6;
+  --bg-muted: #e9f4f0;
   --surface: #ffffff;
+  --surface-tint: #f8fdfb;
 
   /* Escala neutra (alias usados por vistas internas) */
-  --neutral-300: #cbd5e1;
-  --neutral-400: #94a3b8;
-  --neutral-500: #64748b;
+  --neutral-300: #c7dbd5;
+  --neutral-400: #93b0aa;
+  --neutral-500: #6f8e89;
 
   /* Geometría */
   --radius-sm: 10px;
@@ -56,12 +57,13 @@
   --radius: 14px;
   --radius-lg: 20px;
 
-  /* Elevación */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.08);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -8px rgba(15, 23, 42, 0.12);
-  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 12px 28px -8px rgba(15, 23, 42, 0.16);
-  --shadow-lg: 0 12px 24px -6px rgba(15, 23, 42, 0.12), 0 20px 40px -12px rgba(15, 23, 42, 0.2);
-  --shadow-brand: 0 16px 36px -16px rgba(13, 148, 136, 0.55);
+  /* Elevación · sombras suaves con tinte teal */
+  --shadow-sm: 0 1px 2px rgba(16, 42, 41, 0.04), 0 2px 8px -4px rgba(13, 148, 136, 0.1);
+  --shadow: 0 2px 4px rgba(16, 42, 41, 0.04), 0 10px 26px -12px rgba(13, 148, 136, 0.18);
+  --shadow-md: 0 4px 8px -2px rgba(16, 42, 41, 0.06), 0 16px 32px -12px rgba(13, 148, 136, 0.22);
+  --shadow-lg: 0 14px 28px -10px rgba(16, 42, 41, 0.12), 0 26px 48px -18px rgba(13, 148, 136, 0.26);
+  --shadow-brand: 0 16px 36px -16px rgba(13, 148, 136, 0.5);
+  --glow-mint: 0 0 0 1px rgba(20, 184, 166, 0.12), 0 12px 30px -14px rgba(20, 184, 166, 0.4);
 
   /* Tipografía */
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -118,6 +120,10 @@ body {
   line-height: 1.6;
   color: var(--text);
   background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% -8%, rgba(45, 212, 191, 0.12), transparent 42%),
+    radial-gradient(circle at 92% 4%, rgba(125, 211, 252, 0.12), transparent 38%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -1054,6 +1060,35 @@ h5, h6 { font-size: 0.95rem; }
   .page-header {
     align-items: flex-start;
   }
+}
+
+/* ============================================================
+   Movimiento global · microinteracciones suaves
+   ============================================================ */
+@keyframes floatSoft {
+  0%, 100% { transform: translateY(0) translateX(0) scale(1); }
+  50% { transform: translateY(-18px) translateX(8px) scale(1.04); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes sheenSweep {
+  from { transform: translateX(-130%) skewX(-18deg); }
+  to { transform: translateX(230%) skewX(-18deg); }
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Realce sutil al pasar por superficies interactivas */
+.surface-card,
+.state-panel {
+  transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition);
 }
 
 /* Respeto por la preferencia de movimiento reducido */

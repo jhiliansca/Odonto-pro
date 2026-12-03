@@ -1,20 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import UserRedirect from './usuarios/UserRedirect';
-import { login, displayName, type AuthUser, type Role } from '../services/authApi';
+import { login, displayName, type AuthUser } from '../services/authApi';
 import './login.css';
-
-const CUENTAS: { rol: Role; email: string; password: string }[] = [
-  { rol: 'administrador', email: 'admin@odontopro.local', password: 'Admin123!' },
-  { rol: 'docente', email: 'docente@odontopro.local', password: 'Docente123!' },
-  { rol: 'estudiante', email: 'estudiante@odontopro.local', password: 'Estudiante123!' },
-  { rol: 'recepcionista', email: 'recepcionista@odontopro.local', password: 'Recepcion123!' },
-  { rol: 'inventario', email: 'inventario@odontopro.local', password: 'Inventario123!' },
-];
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(null);
@@ -50,6 +44,10 @@ const Login: React.FC = () => {
     }
   };
 
+  const detectCapsLock = (event: React.KeyboardEvent) => {
+    setCapsLock(event.getModifierState?.('CapsLock') ?? false);
+  };
+
   if (authenticatedUser) {
     return (
       <UserRedirect
@@ -62,12 +60,15 @@ const Login: React.FC = () => {
   return (
     <div className="auth-page">
       <div className="auth-brand-panel">
+        <span className="auth-orb auth-orb-1" aria-hidden="true" />
+        <span className="auth-orb auth-orb-2" aria-hidden="true" />
+        <span className="auth-orb auth-orb-3" aria-hidden="true" />
         <div className="auth-brand-inner">
           <div className="auth-logo">
-            <img src="/logoclinica.jpg" alt="Logo" />
+            <img src="/logoclinica.jpg" alt="Logo Clínica Odontológica Unifranz" />
             <div>
               <h2>Clínica Odontológica Unifranz</h2>
-              <p>Sistema de gestin odontolgica Odonto-Pro</p>
+              <p>Sistema de gestión odontológica Odonto-Pro</p>
             </div>
           </div>
           <div className="auth-brand-quote">
@@ -91,57 +92,81 @@ const Login: React.FC = () => {
             <p>Ingresa tus credenciales registradas para acceder al portal.</p>
           </div>
 
-          {error && <div className="auth-alert"><span className="material-icons">error_outline</span>{error}</div>}
+          {error && (
+            <div className="auth-alert" role="alert">
+              <span className="material-icons">error_outline</span>
+              {error}
+            </div>
+          )}
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            <div className="form-group">
+            <div className="form-group auth-field">
               <label htmlFor="email">Correo Electrónico</label>
               <div className="input-control">
-                <span className="material-icons">mail_outline</span>
+                <span className="material-icons field-icon">mail_outline</span>
                 <input
                   type="email"
                   id="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nombre@odontopro.local"
+                  autoComplete="username"
                   required
                 />
               </div>
             </div>
 
-            <div className="form-group">
+            <div className="form-group auth-field">
               <label htmlFor="password">Contraseña</label>
-              <div className="input-control">
-                <span className="material-icons">lock_outline</span>
+              <div className={`input-control${capsLock ? ' caps-on' : ''}`}>
+                <span className="material-icons field-icon">lock_outline</span>
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyUp={detectCapsLock}
+                  onKeyDown={detectCapsLock}
                   placeholder="Ingrese su contraseña"
+                  autoComplete="current-password"
                   required
                 />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  aria-pressed={showPassword}
+                >
+                  <span className="material-icons">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                </button>
               </div>
+              {capsLock && (
+                <span className="auth-hint">
+                  <span className="material-icons">keyboard_capslock</span>
+                  Las mayúsculas están activadas
+                </span>
+              )}
             </div>
 
             <button type="submit" className="auth-submit" disabled={loading}>
-              {loading ? <><span className="spinner" /> Procesando...</> : 'Ingresar al Portal'}
+              {loading ? <><span className="spinner" /> Procesando...</> : <><span>Ingresar al Portal</span><span className="material-icons">arrow_forward</span></>}
             </button>
           </form>
 
-                    <div className="auth-links">
-            <button type="button" className="auth-link-button" onClick={() => navigate('/')}> Volver al inicio</button>
-            <button type="button" className="auth-link-button" onClick={() => navigate('/register')}>No tiene cuenta Regístrese</button>
+          <div className="auth-links">
+            <button type="button" className="auth-link-button" onClick={() => navigate('/')}>
+              <span className="material-icons">arrow_back</span> Volver al inicio
+            </button>
+            <button type="button" className="auth-link-button" onClick={() => navigate('/register')}>
+              No tiene cuenta · Regístrese
+            </button>
           </div>
 
-          <div className="auth-demo">
-            <p className="auth-demo-title"><span className="material-icons">info_outline</span> Cuentas iniciales registradas</p>
-            <div className="auth-demo-chips">
-              {CUENTAS.map((cuenta) => (
-                <span key={cuenta.email}>{cuenta.email} / {cuenta.password}</span>
-              ))}
-            </div>
-          </div>
+          <p className="auth-support">
+            <span className="material-icons">support_agent</span>
+            ¿Problemas para ingresar? Contacta a secretaría de la clínica.
+          </p>
         </div>
       </div>
     </div>

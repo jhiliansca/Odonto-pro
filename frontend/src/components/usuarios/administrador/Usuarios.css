@@ -169,3 +169,33 @@
 .form-group textarea{width:100%;padding:.625rem .875rem;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.875rem;background:var(--surface);color:var(--text);resize:vertical;font-family:inherit}
 .form-group textarea:focus{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-500) 12%, transparent)}
 @media(max-width:700px){.perfil-details-grid{grid-template-columns:1fr}.modal-content-wide{max-width:100%}}
+
+/* ============================================================
+   Usuarios · tarjeta con acento por rol + modal reorganizado
+   ============================================================ */
+.usuario-card{position:relative;overflow:hidden;background:var(--surface)}
+.usuario-card::before{content:'';position:absolute;top:0;bottom:0;left:0;width:4px;background:var(--role-accent,var(--brand-500));opacity:.9}
+.usuario-card:hover{border-color:color-mix(in srgb,var(--role-accent,var(--brand-500)) 32%,var(--border));box-shadow:var(--shadow-lg),var(--glow-mint)}
+.usuario-avatar{background:linear-gradient(135deg,color-mix(in srgb,var(--role-accent,#2f7fb5) 60%,#fff),var(--role-accent,#2f7fb5));box-shadow:0 10px 20px -12px color-mix(in srgb,var(--role-accent,#2f7fb5) 70%,transparent)}
+.usuario-avatar.inactivo{background:var(--neutral-400);box-shadow:none}
+.usuario-info h3{color:var(--text)}
+.rol-badge{display:inline-flex;align-items:center;gap:.3rem;text-transform:none;background:color-mix(in srgb,var(--role-accent,var(--brand-500)) 14%,#fff);color:color-mix(in srgb,var(--role-accent,var(--brand-600)) 88%,#000)}
+.rol-badge .material-icons{font-size:.95rem}
+.usuario-meta-line{display:flex;align-items:center;gap:.3rem;margin:.45rem 0 0;font-size:.74rem;color:var(--text-muted)}
+.usuario-meta-line .material-icons{font-size:.95rem}
+.modal-content-wide .modal-body{max-height:70vh;overflow-y:auto}
+.perfil-modal-preview{display:flex;align-items:center;gap:.9rem;padding:.9rem 1rem;margin-bottom:.6rem;border-radius:var(--radius-md);background:linear-gradient(135deg,color-mix(in srgb,var(--role-accent,var(--brand-500)) 10%,#fff),var(--surface-tint));border:1px solid color-mix(in srgb,var(--role-accent,var(--brand-500)) 22%,var(--border))}
+.perfil-modal-avatar{width:52px;height:52px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;font-size:1.35rem;font-weight:800;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--role-accent,#2f7fb5) 60%,#fff),var(--role-accent,#2f7fb5));box-shadow:0 10px 20px -12px color-mix(in srgb,var(--role-accent,#2f7fb5) 70%,transparent)}
+.perfil-modal-avatar .material-icons{font-size:1.5rem}
+.perfil-modal-ident{flex:1;min-width:0}
+.perfil-modal-ident h3{margin:0 0 .25rem;font-size:1.05rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.perfil-modal-preview .status-badge{margin-left:auto}
+.form-section-title{display:flex;align-items:center;gap:.4rem}
+.form-section-title .material-icons{font-size:1rem;color:var(--brand-600)}
+.role-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin-bottom:.5rem}
+.role-chip{display:flex;align-items:center;gap:.45rem;padding:.6rem .7rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-tint);color:var(--text-secondary);font-size:.82rem;font-weight:600;font-family:inherit;cursor:pointer;text-align:left;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+.role-chip .material-icons{font-size:1.05rem;color:var(--text-muted);transition:color .18s ease}
+.role-chip:hover{border-color:var(--brand-300);background:#fff;transform:translateY(-1px)}
+.role-chip.active{border-color:var(--brand-500);background:color-mix(in srgb,var(--brand-500) 10%,#fff);color:var(--brand-700);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-500) 12%,transparent)}
+.role-chip.active .material-icons{color:var(--brand-600)}
+@media(max-width:600px){.role-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -25,14 +25,35 @@
   opacity: 0.9;
 }
 
+.dashboard-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .dashboard-card.clickable {
   cursor: pointer;
 }
 
 .dashboard-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--card-accent) 35%, var(--border));
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md), var(--glow-mint);
+  border-color: color-mix(in srgb, var(--card-accent) 40%, var(--border));
+}
+
+.dashboard-card:hover::after {
+  opacity: 1;
+  animation: sheenSweep 0.9s ease;
+}
+
+.dashboard-card:hover .card-icon {
+  transform: scale(1.06) rotate(-3deg);
 }
 
 .card-top {
@@ -53,6 +74,7 @@
   justify-content: center;
   color: var(--card-accent);
   flex-shrink: 0;
+  transition: transform var(--transition), background var(--transition);
 }
 
 .card-icon .material-icons {

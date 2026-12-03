@@ -28,7 +28,7 @@ const Estudiantes: React.FC = () => {
   return (
     <DashboardLayout userType="administrador" userName={userName}>
       <div className="estudiantes-container">
-        <div className="page-header"><h1>Gestin de Estudiantes</h1><div className="page-header-note"><span className="material-icons">info</span>Perfil acadmico completo desde la base de datos</div></div>
+        <div className="page-header"><h1>Gestión de Estudiantes</h1><div className="page-header-note"><span className="material-icons">badge</span>Perfil académico · se edita desde Usuarios</div></div>
         <div className="stats-grid">
           <Card title="Total Estudiantes" value={stats.total} icon="school" color="#f59e0b" />
           <Card title="Activos" value={stats.activos} icon="check_circle" color="#16a34a" />
@@ -43,27 +43,62 @@ const Estudiantes: React.FC = () => {
         </div>
 
         <div className="estudiantes-grid">
-          {filtered.length ? filtered.map(e => (
-            <div key={e.id} className={`estudiante-card perfil-card ${sel?.id===e.id?'selected':''}`} onClick={()=>setSel(sel?.id===e.id ? null : e)}>
-              <div className="perfil-card-top">
-                <div className={`estudiante-avatar ${e.estado}`}>{ini(displayName(e))}</div>
-                <div className="estudiante-info">
-                  <h3>{displayName(e)}</h3>
-                  <p className="estudiante-semestre">Semestre {e.semestre || ''} {e.tipoSemestre ? ` ${e.tipoSemestre}` : ''}</p>
-                  <div className="usuario-meta"><span className={`status-badge ${e.estado}`}>{e.estado}</span>{e.carrera && <span className="rol-badge estudiante">{e.carrera}</span>}</div>
+          {filtered.length ? filtered.map(e => {
+            const abierto = sel?.id === e.id;
+            return (
+              <div
+                key={e.id}
+                className={`estudiante-card perfil-card ${abierto ? 'selected' : ''}`}
+                style={{ '--role-accent': '#d99a3a' } as React.CSSProperties}
+                onClick={() => setSel(abierto ? null : e)}
+                role="button"
+                tabIndex={0}
+                aria-expanded={abierto}
+                onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setSel(abierto ? null : e); } }}
+              >
+                <div className="perfil-card-top">
+                  <div className={`estudiante-avatar ${e.estado}`}>{ini(displayName(e))}</div>
+                  <div className="estudiante-info">
+                    <h3>{displayName(e)}</h3>
+                    <p className="estudiante-semestre">Semestre {e.semestre || '—'} {e.tipoSemestre ? `· ${e.tipoSemestre}` : ''}</p>
+                    <div className="usuario-meta">
+                      <span className={`status-badge ${e.estado}`}>{e.estado}</span>
+                      {e.carrera && <span className="rol-badge estudiante">{e.carrera}</span>}
+                    </div>
+                  </div>
+                  <span className={`perfil-chevron ${abierto ? 'open' : ''}`} aria-hidden="true">
+                    <span className="material-icons">expand_more</span>
+                  </span>
                 </div>
+                <div className="perfil-details-grid">
+                  <div className="perfil-detail"><span className="material-icons">mail</span><div><small>Email</small><span>{e.email}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">call</span><div><small>Teléfono</small><span>{e.telefono || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">badge</span><div><small>CI</small><span>{e.ci || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">groups</span><div><small>Grupo</small><span>{e.grupo || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">wb_sunny</span><div><small>Turno</small><span>{e.turno || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">event</span><div><small>Registro</small><span>{e.fechaRegistro}</span></div></div>
+                </div>
+                {abierto && (
+                  <div className="perfil-extra">
+                    <div className="perfil-extra-block">
+                      <span className="perfil-extra-label"><span className="material-icons">school</span>Información académica</span>
+                      <p>Carrera: {e.carrera || 'Sin registrar'} · Tipo: {e.tipoSemestre || 'Sin registrar'} · Semestre: {e.semestre || '—'}</p>
+                    </div>
+                    <div className="perfil-extra-cols">
+                      <div className="perfil-extra-block">
+                        <span className="perfil-extra-label"><span className="material-icons">location_on</span>Dirección</span>
+                        <p>{e.direccion || 'Sin registrar'}</p>
+                      </div>
+                      <div className="perfil-extra-block">
+                        <span className="perfil-extra-label"><span className="material-icons">sticky_note_2</span>Observaciones</span>
+                        <p>{e.observaciones || 'Sin observaciones'}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="perfil-details-grid">
-                <div className="perfil-detail"><span className="material-icons">mail</span><div><small>Email</small><span>{e.email}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">call</span><div><small>Telfono</small><span>{e.telefono || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">badge</span><div><small>CI</small><span>{e.ci || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">groups</span><div><small>Grupo</small><span>{e.grupo || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">wb_sunny</span><div><small>Turno</small><span>{e.turno || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">event</span><div><small>Registro</small><span>{e.fechaRegistro}</span></div></div>
-              </div>
-              {sel?.id===e.id && <div className="perfil-extra"><p><strong>Tipo de semestre:</strong> {e.tipoSemestre || ''} <strong>Carrera:</strong> {e.carrera || ''}</p><p><strong>Direccin:</strong> {e.direccion || ''} <strong>Obs:</strong> {e.observaciones || ''}</p></div>}
-            </div>
-          )) : <div className="no-results"><span className="material-icons">search_off</span><p>{cargando?'Cargando estudiantes...':'No hay estudiantes registrados con estos filtros.'}</p></div>}
+            );
+          }) : <div className="no-results"><span className="material-icons">search_off</span><p>{cargando?'Cargando estudiantes...':'No hay estudiantes registrados con estos filtros.'}</p></div>}
         </div>
       </div>
     </DashboardLayout>
