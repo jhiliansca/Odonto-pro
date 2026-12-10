@@ -19,12 +19,12 @@ const DIAS_HISTORIA = 75;
 const USUARIO_SEED = "Datos operativos";
 
 const PROVEEDORES = [
-  ["Dental Sur S.R.L.", "Rosa Alvarez", "77928097", "ventas@dentalsur.bo", "insumos"],
-  ["Insumos Odontológicos CBB", "Mario CONDORI", "77928097", "pedidos@cbb-insumos.bo", "insumos"],
-  ["FarmaDent Bolivia", "Carla Mendoza", "77928097", "contacto@farmadent.bo", "medicamentos"],
-  ["Distribuidora EndoPlus", "Javier Rojas", "77928097", "distribucion@endoplus.bo", "materiales"],
-  ["Cirúrgicos del Oriente", "Lidia Camacho", "77928097", "ventas@cirurgicosoriente.bo", "instrumentos"],
-  ["Proveedora Andina de Salud", "Néstor Quispe", "77928097", "compras@andinasalud.bo", "general"],
+  ["Dental Sur S.R.L.", "Rosa Álvarez", "77928097", "ventas@dentalsur.bo", "insumos"],
+  ["Insumos Odontológicos CBB", "Mario Condori", "77928104", "pedidos@cbb-insumos.bo", "insumos"],
+  ["FarmaDent Bolivia", "Carla Mendoza", "77928116", "contacto@farmadent.bo", "medicamentos"],
+  ["Distribuidora EndoPlus", "Javier Rojas", "77928125", "distribucion@endoplus.bo", "materiales"],
+  ["Cirúrgicos del Oriente", "Lidia Camacho", "77928137", "ventas@cirurgicosoriente.bo", "instrumentos"],
+  ["Proveedora Andina de Salud", "Néstor Quispe", "77928148", "compras@andinasalud.bo", "general"],
 ];
 
 const PROVEEDOR_POR_CATEGORIA = {
@@ -111,13 +111,28 @@ async function insertarEnLotes(conexion, filas) {
   const tamano = 100;
   for (let inicio = 0; inicio < filas.length; inicio += tamano) {
     const lote = filas.slice(inicio, inicio + tamano);
-    const marcadores = lote.map(() => "(?, ?, ?, ?, ?, ?)").join(", ");
+    const marcadores = lote.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
     const parametros = [];
     for (const fila of lote) {
-      parametros.push(fila.materialId, fila.tipo, fila.cantidad, fila.motivo, USUARIO_SEED, fila.fecha);
+      parametros.push(
+        fila.materialId,
+        fila.tipo,
+        fila.cantidad,
+        fila.motivo,
+        USUARIO_SEED,
+        fila.responsable || null,
+        fila.destino || null,
+        fila.proveedorId ?? null,
+        fila.costoUnitario ?? 0,
+        fila.costoTotal ?? 0,
+        fila.fecha
+      );
     }
     await conexion.query(
-      `INSERT INTO movimientos_materiales (material_id, tipo, cantidad, motivo, usuario, fecha) VALUES ${marcadores}`,
+      `INSERT INTO movimientos_materiales
+        (material_id, tipo, cantidad, motivo, usuario, responsable, destino, proveedor_id,
+         costo_unitario, costo_total, fecha)
+       VALUES ${marcadores}`,
       parametros
     );
   }
@@ -132,7 +147,9 @@ async function main() {
 
     await conexion.query("DELETE FROM movimientos_materiales WHERE usuario = ? ", [USUARIO_SEED]);
     await conexion.query("DELETE FROM material_proveedores");
-    await conexion.query("DELETE FROM solicitudes_insumos WHERE estudiante LIKE 'Estudiante demo %'");
+    await conexion.query(
+      "DELETE FROM solicitudes_insumos WHERE estudiante LIKE 'Solicitud estudiantil %' OR estudiante LIKE 'Estudiante demo %'"
+    );
 
     for (const proveedor of PROVEEDORES) {
       await conexion.query(
@@ -156,6 +173,7 @@ async function main() {
 
     const movimientos = [];
     const precios = [];
+    const detallePorMaterial = new Map();
 
     for (const material of materiales) {
       const id = Number(material.id);
@@ -169,6 +187,7 @@ async function main() {
       const proveedoresCategoria = PROVEEDOR_POR_CATEGORIA[material.categoria] || PROVEEDOR_POR_CATEGORIA.insumos;
       const nombreProveedor = proveedoresCategoria[id % proveedoresCategoria.length];
       const proveedorId = proveedoresPorNombre.get(nombreProveedor) || filasProveedores[0].id;
+      detallePorMaterial.set(id, { precio, proveedorId });
       await conexion.query(
         `INSERT INTO material_proveedores (material_id, proveedor_id, precio_unitario, es_principal)
          VALUES (?, ?, ?, 1)
@@ -261,9 +280,20 @@ async function main() {
       ]);
     }
 
+    for (const movimiento of movimientos) {
+      const detalle = detallePorMaterial.get(movimiento.materialId) || { precio: 0, proveedorId: null };
+      movimiento.responsable = movimiento.tipo === "ENTRADA" ? "Encargado de almacén" : "Personal de clínica";
+      movimiento.destino = movimiento.tipo === "ENTRADA" ? "Almacén central" : "Clínica Odontológica";
+      movimiento.proveedorId = movimiento.tipo === "ENTRADA" ? detalle.proveedorId : null;
+      movimiento.costoUnitario = detalle.precio;
+      movimiento.costoTotal = Math.round(Number(movimiento.cantidad) * Number(detalle.precio) * 100) / 100;
+    }
+
     await insertarEnLotes(conexion, movimientos);
 
-    await conexion.query("DELETE FROM lotes_materiales WHERE codigo_lote LIKE 'LOTE-DEMO-%'");
+    await conexion.query(
+      "DELETE FROM lotes_materiales WHERE codigo_lote LIKE 'LOTE-CBBA-%' OR codigo_lote LIKE 'LOTE-DEMO-%'"
+    );
     const [filasProveedoresMaterial] = await conexion.query(
       "SELECT material_id, proveedor_id FROM material_proveedores WHERE es_principal = 1"
     );
@@ -301,7 +331,7 @@ async function main() {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'activo', ?)`,
           [
             id,
-            `LOTE-DEMO-${id}-${String(loteIndice + 1).padStart(2, "0")}`,
+            `LOTE-CBBA-${id}-${String(loteIndice + 1).padStart(2, "0")}`,
             fechaFutura(vencimiento + 70),
             fechaFutura(vencimiento),
             cantidad,
@@ -309,7 +339,7 @@ async function main() {
             material.unidad,
             proveedorPorMaterial.get(id) || null,
             ubicacion,
-            `Lote demo · ${config ? "control por caducidad" : "rotación normal"}`,
+            `Lote CBBA · ${config ? "control por caducidad" : "rotación normal"}`,
           ]
         );
         lotesInsertados += 1;
@@ -323,48 +353,23 @@ async function main() {
            VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'descartado', ?)`,
           [
             id,
-            `LOTE-DEMO-${id}-DESC`,
+            `LOTE-CBBA-${id}-DESC`,
             fechaFutura(40),
             fechaFutura(-30),
             Math.max(1, Math.round(stock * 0.15)),
             material.unidad,
             proveedorPorMaterial.get(id) || null,
             ubicacion,
-            "Lote demo · descartado por vencimiento",
+            "Lote CBBA · descartado por vencimiento",
           ]
         );
         lotesInsertados += 1;
       }
     }
 
-    const idsPorNombre = new Map(materiales.map((material) => [String(material.nombre), Number(material.id)]));
-    const solicitudes = [
-      ["Tubo de anestesia", 2, "pendiente"],
-      ["Clorhexidina", 5, "pendiente"],
-      ["Resina", 3, "pendiente"],
-      ["Conos de gutapercha de 1ra serie", 1, "pendiente"],
-      ["Hilo de sutura 000 nylon", 2, "aprobado"],
-      ["Hipoclorito de sodio", 10, "pendiente"],
-      ["Porción de pasta profiláctica", 4, "aprobado"],
-      ["Clorhexidina 0.12%", 6, "pendiente"],
-    ];
-    for (const [nombre, cantidad, estado] of solicitudes) {
-      const materialId = idsPorNombre.get(nombre);
-      if (!materialId) continue;
-      await conexion.query(
-        `INSERT INTO solicitudes_insumos (estudiante, material_id, cantidad, cantidad_texto, estado, observaciones, fecha)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          `Estudiante demo ${nombre}`,
-          materialId,
-          cantidad,
-          `${cantidad} unidad`,
-          estado,
-          "Registro de demostración con datos del catálogo",
-          fechaDe(2 + (materialId % 4), 11, materialId % 60),
-        ]
-      );
-    }
+    await conexion.query(
+      "DELETE FROM solicitudes_insumos WHERE estudiante_id IS NULL OR estudiante LIKE 'Solicitud estudiantil %' OR estudiante LIKE 'Estudiante demo %'"
+    );
 
     const [resumen] = await conexion.query(`
       SELECT

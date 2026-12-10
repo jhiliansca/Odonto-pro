@@ -133,7 +133,7 @@ async function listarAlertasStock() {
         consumo30: redondear(salidas30, 3),
         entradas30: redondear(entradas30, 3),
         promedioDiario: redondear(promedioDiario, 3),
-        diasCobertura: diasCobertura === null ? null : redondear(diasCobertura, 1),
+        diasCobertura: diasCobertura === null ? null : Math.ceil(diasCobertura),
         ultimoMovimiento: historial[0] || null,
         lotesProximos: lotesProximos.slice(0, 3),
         lotesVencidos: lotesVencidos.slice(0, 3),

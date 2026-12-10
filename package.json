@@ -9,6 +9,7 @@
     "db:seed": "npm --prefix backend run db:seed",
     "db:users": "npm --prefix backend run db:users",
     "db:operativos": "npm --prefix backend run db:operativos",
+    "db:academicos": "npm --prefix backend run db:academicos",
     "db:demo": "npm --prefix backend run db:demo",
     "db:schema": "npm --prefix backend run db:schema",
     "dev": "node scripts/dev.js",
