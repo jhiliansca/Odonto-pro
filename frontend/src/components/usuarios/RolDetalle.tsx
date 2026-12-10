@@ -4,7 +4,7 @@ import { roleMeta } from './roleConfig';
 import './RolDetalle.css';
 
 interface RolDetalleProps {
-  userType: 'administrador' | 'docente' | 'doctor' | 'cajero' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
+  userType: 'administrador' | 'docente' | 'doctor' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
   userName: string;
 }
 
@@ -37,18 +37,6 @@ const RolDetalle: React.FC<RolDetalleProps> = ({ userType, userName }) => {
             { nombre: 'Pacientes', descripcion: 'Registre y consulte los datos de contacto de los pacientes.' },
             { nombre: 'Pagos y Cobros', descripcion: 'Registre pagos y controle los cobros pendientes.' },
             { nombre: 'Sala de Espera', descripcion: 'Gestione el orden de atención de los pacientes en sala.' }
-          ]
-        };
-      case 'cajero':
-        return {
-          icon: 'point_of_sale',
-          titulo: 'Panel de Caja',
-          descripcion: 'Bienvenido al panel de caja de la Clínica Odontológica Unifranz. Desde aquí puede gestionar pagos, facturas y clientes.',
-          funcionalidades: [
-            { nombre: 'Pagos', descripcion: 'Procese pagos de servicios odontológicos.' },
-            { nombre: 'Facturas', descripcion: 'Emita y gestione facturas para los clientes.' },
-            { nombre: 'Clientes', descripcion: 'Administre la información de los clientes.' },
-            { nombre: 'Reportes', descripcion: 'Genere reportes financieros y de transacciones.' }
           ]
         };
       case 'doctor':

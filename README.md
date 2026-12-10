@@ -1,6 +1,9 @@
+
 # ODONTO-PRO
 
-Aplicación web y app para la Clínica Odontológica Unifranz.
+ODONTO - PRO
+
+Plataforma web para la Clínica Odontológica Unifranz.
 
 ## Estructura
 

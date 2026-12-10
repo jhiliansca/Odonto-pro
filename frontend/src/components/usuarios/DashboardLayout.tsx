@@ -5,7 +5,7 @@ import './DashboardLayout.css';
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  userType: 'administrador' | 'cajero' | 'doctor' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
+  userType: 'administrador' | 'doctor' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
   userName: string;
   userImage?: string;
 }

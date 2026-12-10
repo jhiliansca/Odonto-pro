@@ -4,7 +4,7 @@ import RolDetalle from './RolDetalle';
 import './UserRedirect.css';
 
 interface UserRedirectProps {
-  userType: 'administrador' | 'docente' | 'doctor' | 'cajero' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
+  userType: 'administrador' | 'docente' | 'doctor' | 'estudiante' | 'inventario' | 'proveedor' | 'recepcionista';
   userName: string;
 }
 

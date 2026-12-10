@@ -21,7 +21,6 @@ const ROLES: { value: Role; label: string }[] = [
   { value: 'estudiante', label: 'Estudiante' },
   { value: 'recepcionista', label: 'Recepcionista' },
   { value: 'inventario', label: 'Inventario' },
-  { value: 'cajero', label: 'Cajero' },
   { value: 'proveedor', label: 'Proveedor' },
 ];
 

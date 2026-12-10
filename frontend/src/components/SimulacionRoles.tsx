@@ -8,7 +8,6 @@ function iconoRol(rol: AuthUser['rol']): string {
   if (rol === 'administrador') return 'admin_panel_settings';
   if (rol === 'docente') return 'medical_services';
   if (rol === 'recepcionista') return 'support_agent';
-  if (rol === 'cajero') return 'payments';
   if (rol === 'estudiante') return 'school';
   if (rol === 'inventario') return 'inventory';
   if (rol === 'proveedor') return 'local_shipping';

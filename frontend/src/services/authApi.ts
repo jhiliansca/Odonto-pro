@@ -2,7 +2,7 @@ const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
   'http://localhost:3001';
 
-export type Role = 'administrador' | 'docente' | 'estudiante' | 'recepcionista' | 'inventario' | 'cajero' | 'proveedor';
+export type Role = 'administrador' | 'docente' | 'estudiante' | 'recepcionista' | 'inventario' | 'proveedor';
 
 export interface AuthUser {
   id: number;
