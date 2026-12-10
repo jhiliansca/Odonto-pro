@@ -11,6 +11,10 @@ CREATE DATABASE IF NOT EXISTS `OdontoproDB`
 
 USE `OdontoproDB`;
 
+-- Las tablas se crean en cualquier orden: varias claves foráneas apuntan a
+-- tablas que se definen más abajo (por ejemplo movimientos_materiales → usuarios).
+SET FOREIGN_KEY_CHECKS = 0;
+
 -- -----------------------------------------------------------------------------
 -- Catálogo real de insumos por procedimiento
 -- -----------------------------------------------------------------------------
@@ -101,17 +105,37 @@ CREATE TABLE IF NOT EXISTS `movimientos_materiales` (
   `cantidad` DECIMAL(12,3) NOT NULL,
   `motivo` VARCHAR(180) NOT NULL DEFAULT 'Movimiento de inventario',
   `usuario` VARCHAR(100) DEFAULT NULL,
+  `responsable` VARCHAR(120) DEFAULT NULL,
+  `destino` VARCHAR(180) DEFAULT NULL,
+  `docente_id` INT DEFAULT NULL,
+  `estudiante_id` INT DEFAULT NULL,
+  `procedimiento_id` INT DEFAULT NULL,
+  `hito_numero` INT DEFAULT NULL,
+  `proveedor_id` INT DEFAULT NULL,
+  `lote_id` BIGINT DEFAULT NULL,
+  `codigo_lote` VARCHAR(80) DEFAULT NULL,
+  `costo_unitario` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `costo_total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `fecha` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_movmat_material` (`material_id`),
   KEY `idx_movmat_fecha` (`fecha`),
+  KEY `idx_movmat_docente` (`docente_id`),
+  KEY `idx_movmat_estudiante` (`estudiante_id`),
+  KEY `idx_movmat_proveedor` (`proveedor_id`),
   CONSTRAINT `fk_movmat_material`
-    FOREIGN KEY (`material_id`) REFERENCES `materiales` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+    FOREIGN KEY (`material_id`) REFERENCES `materiales` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_movmat_docente` FOREIGN KEY (`docente_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_movmat_estudiante` FOREIGN KEY (`estudiante_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_movmat_procedimiento` FOREIGN KEY (`procedimiento_id`) REFERENCES `procedimientos` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_movmat_proveedor` FOREIGN KEY (`proveedor_id`) REFERENCES `proveedores` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_movmat_lote` FOREIGN KEY (`lote_id`) REFERENCES `lotes_materiales` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `solicitudes_insumos` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `estudiante` VARCHAR(120) NOT NULL DEFAULT 'Estudiante',
+  `estudiante_id` INT DEFAULT NULL,
   `semestre_id` INT DEFAULT NULL,
   `procedimiento_id` INT DEFAULT NULL,
   `material_id` INT NOT NULL,
@@ -124,6 +148,7 @@ CREATE TABLE IF NOT EXISTS `solicitudes_insumos` (
   KEY `idx_sol_material` (`material_id`),
   KEY `idx_sol_estado` (`estado`),
   KEY `idx_sol_fecha` (`fecha`),
+  KEY `idx_sol_estudiante` (`estudiante_id`),
   CONSTRAINT `fk_sol_material`
     FOREIGN KEY (`material_id`) REFERENCES `materiales` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_sol_procedimiento`
@@ -336,6 +361,7 @@ CREATE TABLE IF NOT EXISTS `cursos` (
   `nombre` VARCHAR(150) NOT NULL,
   `instructor_id` INT DEFAULT NULL,
   `instructor` VARCHAR(150) DEFAULT NULL,
+  `semestre_id` INT DEFAULT NULL,
   `descripcion` TEXT,
   `fecha_inicio` DATE DEFAULT NULL,
   `fecha_fin` DATE DEFAULT NULL,
@@ -343,8 +369,11 @@ CREATE TABLE IF NOT EXISTS `cursos` (
   `estado` ENUM('en_curso','completado','pendiente') NOT NULL DEFAULT 'en_curso',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  KEY `idx_cursos_semestre` (`semestre_id`),
   CONSTRAINT `fk_cursos_instructor` FOREIGN KEY (`instructor_id`)
-    REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+    REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_cursos_semestre` FOREIGN KEY (`semestre_id`)
+    REFERENCES `semestres` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `curso_modulos` (
@@ -421,6 +450,10 @@ CREATE TABLE IF NOT EXISTS `hitos` (
   `etiqueta` VARCHAR(120) NOT NULL,
   `monto` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `fecha_limite` DATE DEFAULT NULL,
+  `duracion` VARCHAR(40) DEFAULT NULL,
+  `tipo` ENUM('induccion','evaluacion') NOT NULL DEFAULT 'evaluacion',
+  `nota_continua_max` DECIMAL(5,2) NOT NULL DEFAULT 15.00,
+  `nota_procesual_max` DECIMAL(5,2) NOT NULL DEFAULT 10.00,
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -746,3 +779,5 @@ SELECT
   SUM(estado = 'completado') AS completados,
   COALESCE(SUM(costo), 0) AS valorTotal
 FROM tratamientos;
+
+SET FOREIGN_KEY_CHECKS = 1;

@@ -10,7 +10,11 @@ const HITO_SELECT = `
   SELECT h.id, h.semestre_id AS semestreId, s.etiqueta AS semestre, h.numero, h.etiqueta,
          CAST(h.monto AS DECIMAL(10,2)) AS monto,
          DATE_FORMAT(h.fecha_limite, '%d/%m/%Y') AS fechaLimite,
-         h.fecha_limite AS fechaLimiteISO, h.activo
+         h.fecha_limite AS fechaLimiteISO,
+         h.duracion, h.tipo,
+         CAST(h.nota_continua_max AS DECIMAL(5,2)) AS notaContinuaMax,
+         CAST(h.nota_procesual_max AS DECIMAL(5,2)) AS notaProcesualMax,
+         h.activo
   FROM hitos h
   JOIN semestres s ON s.id = h.semestre_id
 `;
@@ -134,14 +138,19 @@ router.post(
       numero = Number(siguiente.numero) || 1;
     }
     const result = await query(
-      `INSERT INTO hitos (semestre_id, numero, etiqueta, monto, fecha_limite, activo)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO hitos
+        (semestre_id, numero, etiqueta, monto, fecha_limite, duracion, tipo, nota_continua_max, nota_procesual_max, activo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         semestreId,
         numero,
         body.etiqueta,
         toNumber(body.monto, 0),
         body.fechaLimite || null,
+        body.duracion || null,
+        body.tipo === "induccion" ? "induccion" : "evaluacion",
+        toNumber(body.notaContinuaMax, 15),
+        toNumber(body.notaProcesualMax, 10),
         body.activo === 0 || body.activo === false ? 0 : 1,
       ]
     );
@@ -164,6 +173,10 @@ router.patch(
     if (body.etiqueta !== undefined) asignar("etiqueta", body.etiqueta);
     if (body.monto !== undefined) asignar("monto", toNumber(body.monto, 0));
     if (body.fechaLimite !== undefined) asignar("fecha_limite", body.fechaLimite || null);
+    if (body.duracion !== undefined) asignar("duracion", body.duracion || null);
+    if (body.tipo !== undefined) asignar("tipo", body.tipo === "induccion" ? "induccion" : "evaluacion");
+    if (body.notaContinuaMax !== undefined) asignar("nota_continua_max", toNumber(body.notaContinuaMax, 15));
+    if (body.notaProcesualMax !== undefined) asignar("nota_procesual_max", toNumber(body.notaProcesualMax, 10));
     if (body.activo !== undefined) asignar("activo", body.activo ? 1 : 0);
     if (campos.length) {
       params.push(req.params.id);

@@ -59,6 +59,27 @@ function texto(valor) {
   return t ? t : null;
 }
 
+function inicialesCarrera(carrera) {
+  const limpio = String(carrera || '').trim();
+  if (!limpio) return 'ODO';
+  const palabras = limpio.split(/\s+/).filter(Boolean);
+  const base = palabras.length === 1
+    ? palabras[0]
+    : palabras.map((palabra) => palabra[0]).join('');
+  const soloLetras = base
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z]/g, '');
+  return (soloLetras.slice(0, 3) || 'ODO').toUpperCase();
+}
+
+function generarCodigo(rol, carrera, ci) {
+  if (rol !== 'estudiante') return null;
+  const digitos = String(ci || '').replace(/\D/g, '');
+  if (!digitos) return null;
+  return `${inicialesCarrera(carrera)}${digitos}`;
+}
+
 function datosPerfil(body = {}, rolActual) {
   const genero = texto(body.genero);
   if (genero && !GENEROS.includes(genero)) throw httpError(400, 'Género inválido');
@@ -84,6 +105,7 @@ function datosPerfil(body = {}, rolActual) {
     turno: rol === 'estudiante' ? texto(body.turno) : null,
     empresa: rol === 'proveedor' ? texto(body.empresa) : texto(body.empresa),
     observaciones: texto(body.observaciones),
+    codigo: texto(body.codigo),
   };
 }
 
@@ -157,16 +179,18 @@ router.post(
     let proveedorId = null;
     if (rol === 'proveedor') proveedorId = await ensureProveedor(perfil.empresa, { ...perfil, ...body });
 
+    const codigo = perfil.codigo || generarCodigo(rol, perfil.carrera, perfil.ci);
+
     const result = await query(
       `INSERT INTO usuarios
-        (nombre, apellido, email, password_hash, rol, telefono, ci, direccion, fecha_nacimiento, genero, especialidad, titulo_academico, departamento, horario_atencion, biografia, semestre, tipo_semestre, carrera, grupo, turno, empresa, proveedor_id, estado, observaciones)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activo', ?)`,
+        (nombre, apellido, email, password_hash, rol, telefono, ci, direccion, fecha_nacimiento, genero, especialidad, titulo_academico, departamento, horario_atencion, biografia, semestre, tipo_semestre, carrera, grupo, turno, empresa, proveedor_id, estado, observaciones, codigo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activo', ?, ?)`,
       [
         perfil.nombre, perfil.apellido, perfil.email, hashPassword(body.password), rol,
         perfil.telefono, perfil.ci, perfil.direccion, perfil.fechaNacimiento, perfil.genero,
         perfil.especialidad, perfil.tituloAcademico, perfil.departamento, perfil.horarioAtencion, perfil.biografia,
         perfil.semestre, perfil.tipoSemestre, perfil.carrera, perfil.grupo, perfil.turno,
-        perfil.empresa, proveedorId, perfil.observaciones,
+        perfil.empresa, proveedorId, perfil.observaciones, codigo,
       ]
     );
 
@@ -203,11 +227,12 @@ router.post(
     const exists = await one('SELECT id FROM usuarios WHERE LOWER(email) = LOWER(?) LIMIT 1', [perfil.email]);
     if (exists) throw httpError(409, 'Ya existe un usuario registrado con ese correo');
     const proveedorId = rol === 'proveedor' ? await ensureProveedor(perfil.empresa, { ...perfil, ...body }) : null;
+    const codigo = perfil.codigo || generarCodigo(rol, perfil.carrera, perfil.ci);
     const result = await query(
       `INSERT INTO usuarios
-        (nombre, apellido, email, password_hash, rol, telefono, ci, direccion, fecha_nacimiento, genero, especialidad, titulo_academico, departamento, horario_atencion, biografia, semestre, tipo_semestre, carrera, grupo, turno, empresa, proveedor_id, estado, observaciones)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [perfil.nombre, perfil.apellido, perfil.email, hashPassword(body.password), rol, perfil.telefono, perfil.ci, perfil.direccion, perfil.fechaNacimiento, perfil.genero, perfil.especialidad, perfil.tituloAcademico, perfil.departamento, perfil.horarioAtencion, perfil.biografia, perfil.semestre, perfil.tipoSemestre, perfil.carrera, perfil.grupo, perfil.turno, perfil.empresa, proveedorId, body.estado === 'inactivo' ? 'inactivo' : 'activo', perfil.observaciones]
+        (nombre, apellido, email, password_hash, rol, telefono, ci, direccion, fecha_nacimiento, genero, especialidad, titulo_academico, departamento, horario_atencion, biografia, semestre, tipo_semestre, carrera, grupo, turno, empresa, proveedor_id, estado, observaciones, codigo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [perfil.nombre, perfil.apellido, perfil.email, hashPassword(body.password), rol, perfil.telefono, perfil.ci, perfil.direccion, perfil.fechaNacimiento, perfil.genero, perfil.especialidad, perfil.tituloAcademico, perfil.departamento, perfil.horarioAtencion, perfil.biografia, perfil.semestre, perfil.tipoSemestre, perfil.carrera, perfil.grupo, perfil.turno, perfil.empresa, proveedorId, body.estado === 'inactivo' ? 'inactivo' : 'activo', perfil.observaciones, codigo]
     );
     const created = await one(`SELECT ${USER_FIELDS} FROM usuarios u WHERE u.id = ?`, [result.insertId]);
     res.status(201).json({ message: 'Usuario creado correctamente', user: created, id: result.insertId });
@@ -235,6 +260,11 @@ router.put(
     if (body.rol !== undefined || body.tipoUsuario !== undefined) assign('rol', rol);
     const mapa = { telefono:'telefono', ci:'ci', direccion:'direccion', fechaNacimiento:'fecha_nacimiento', genero:'genero', especialidad:'especialidad', tituloAcademico:'titulo_academico', departamento:'departamento', horarioAtencion:'horario_atencion', biografia:'biografia', semestre:'semestre', tipoSemestre:'tipo_semestre', carrera:'carrera', grupo:'grupo', turno:'turno', empresa:'empresa', observaciones:'observaciones' };
     for (const [key, col] of Object.entries(mapa)) if (body[key] !== undefined) assign(col, perfil[key]);
+    if (body.codigo !== undefined) {
+      assign('codigo', perfil.codigo);
+    } else if (rol === 'estudiante' && (body.ci !== undefined || body.carrera !== undefined)) {
+      assign('codigo', generarCodigo(rol, body.carrera !== undefined ? perfil.carrera : current.carrera, body.ci !== undefined ? perfil.ci : current.ci));
+    }
     if (body.estado !== undefined) { if (!['activo','inactivo'].includes(body.estado)) throw httpError(400,'Estado invlido'); assign('estado', body.estado); }
     if (body.password) assign('password_hash', hashPassword(body.password));
     if (fields.length) { params.push(req.params.id); await query(`UPDATE usuarios SET ${fields.join(', ')} WHERE id = ?`, params); }

@@ -48,7 +48,23 @@ const HISTORIAL_SELECT = `
 
 router.get(
   "/resumen",
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const estudianteId = req.query.estudianteId;
+    if (estudianteId) {
+      const resumen = await query(
+        `SELECT
+          (SELECT COUNT(*) FROM pacientes WHERE estudiante_id = ?) AS pacientes,
+          (SELECT COUNT(*) FROM citas WHERE estudiante_id = ?) AS citas,
+          (SELECT COUNT(*) FROM tratamientos WHERE estudiante_id = ?) AS tratamientos,
+          (SELECT COUNT(*) FROM historial_clinico h
+             WHERE h.paciente_id IN (SELECT id FROM pacientes WHERE estudiante_id = ?)) AS historial,
+          (SELECT COUNT(*) FROM citas WHERE estudiante_id = ? AND fecha = CURDATE()) AS citasHoy
+        `,
+        [estudianteId, estudianteId, estudianteId, estudianteId, estudianteId]
+      );
+      res.json(resumen[0] || {});
+      return;
+    }
     const resumen = await query(`
       SELECT
         (SELECT COUNT(*) FROM pacientes) AS pacientes,
@@ -82,7 +98,7 @@ router.get(
     res.json(
       await query(
         `SELECT id, nombre, apellido, CONCAT_WS(' ', nombre, apellido) AS nombreCompleto,
-                email, telefono, semestre, estado
+                codigo, email, telefono, semestre, carrera, grupo, turno, estado
          FROM usuarios WHERE rol = 'estudiante' ORDER BY nombre ASC`
       )
     );
@@ -97,6 +113,10 @@ router.get(
     if (req.query.estado) {
       filters.push("p.estado = ?");
       values.push(req.query.estado);
+    }
+    if (req.query.estudianteId) {
+      filters.push("p.estudiante_id = ?");
+      values.push(req.query.estudianteId);
     }
     if (req.query.buscar) {
       filters.push("(p.nombre LIKE ? OR p.telefono LIKE ? OR p.email LIKE ?)");
@@ -295,6 +315,10 @@ router.get(
       filters.push("t.paciente_id = ?");
       values.push(req.query.pacienteId);
     }
+    if (req.query.estudianteId) {
+      filters.push("t.estudiante_id = ?");
+      values.push(req.query.estudianteId);
+    }
     const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
     res.json(await query(`${TRATAMIENTO_SELECT} ${where} ORDER BY t.id DESC`, values));
   })
@@ -384,6 +408,10 @@ router.get(
     if (req.query.pacienteId) {
       filters.push("h.paciente_id = ?");
       values.push(req.query.pacienteId);
+    }
+    if (req.query.estudianteId) {
+      filters.push("h.paciente_id IN (SELECT id FROM pacientes WHERE estudiante_id = ?)");
+      values.push(req.query.estudianteId);
     }
     const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
     res.json(await query(`${HISTORIAL_SELECT} ${where} ORDER BY h.fecha DESC, h.id DESC`, values));
