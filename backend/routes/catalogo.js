@@ -31,14 +31,38 @@ function normalizarFecha(valor) {
   return String(valor || "").slice(0, 10);
 }
 
-async function registrarMovimientoEnTransaccion(connection, materialId, tipo, cantidad, motivo, usuario) {
-  await connection.query(
-    `INSERT INTO movimientos_materiales (material_id, tipo, cantidad, motivo, usuario, fecha)
-     VALUES (?, ?, ?, ?, ?, NOW())`,
-    [materialId, tipo, cantidad, motivo, usuario || "Sistema"]
+async function registrarMovimientoEnTransaccion(connection, materialId, tipo, cantidad, motivo, usuario, extras = {}) {
+  const costoUnitario = extras.costoUnitario !== undefined ? Number(extras.costoUnitario) || 0 : 0;
+  const costoTotal =
+    extras.costoTotal !== undefined ? Number(extras.costoTotal) || 0 : Math.round(costoUnitario * cantidad * 100) / 100;
+  const [resultado] = await connection.query(
+    `INSERT INTO movimientos_materiales
+      (material_id, tipo, cantidad, motivo, usuario, responsable, destino,
+       docente_id, estudiante_id, procedimiento_id, hito_numero, proveedor_id,
+       lote_id, codigo_lote, costo_unitario, costo_total, fecha)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [
+      materialId,
+      tipo,
+      cantidad,
+      motivo,
+      usuario || "Sistema",
+      extras.responsable || null,
+      extras.destino || null,
+      extras.docenteId || null,
+      extras.estudianteId || null,
+      extras.procedimientoId || null,
+      extras.hitoNumero || null,
+      extras.proveedorId || null,
+      extras.loteId || null,
+      extras.codigoLote || null,
+      costoUnitario,
+      costoTotal,
+    ]
   );
   const delta = tipo === "ENTRADA" ? cantidad : -cantidad;
   await connection.query("UPDATE materiales SET stock = GREATEST(0, stock + ?) WHERE id = ?", [delta, materialId]);
+  return resultado.insertId;
 }
 
 const MATERIAL_SELECT = `
@@ -318,9 +342,24 @@ router.get(
       await query(
         `SELECT mv.id, mv.material_id AS materialId, m.nombre AS material,
                 mv.tipo, CAST(mv.cantidad AS DECIMAL(12,3)) AS cantidad,
-                mv.motivo, COALESCE(mv.usuario, 'Sistema') AS usuario, mv.fecha
+                mv.motivo, COALESCE(mv.usuario, 'Sistema') AS usuario, mv.fecha,
+                mv.responsable, mv.destino,
+                mv.docente_id AS docenteId,
+                TRIM(CONCAT(COALESCE(d.nombre, ''), ' ', COALESCE(d.apellido, ''))) AS docente,
+                mv.estudiante_id AS estudianteId,
+                TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS estudiante,
+                mv.procedimiento_id AS procedimientoId, pr.nombre AS procedimiento,
+                mv.hito_numero AS hitoNumero,
+                mv.proveedor_id AS proveedorId, pv.nombre AS proveedor,
+                mv.lote_id AS loteId, mv.codigo_lote AS codigoLote,
+                CAST(mv.costo_unitario AS DECIMAL(10,2)) AS costoUnitario,
+                CAST(mv.costo_total AS DECIMAL(10,2)) AS costoTotal
          FROM movimientos_materiales mv
          JOIN materiales m ON m.id = mv.material_id
+         LEFT JOIN usuarios d ON d.id = mv.docente_id
+         LEFT JOIN usuarios e ON e.id = mv.estudiante_id
+         LEFT JOIN procedimientos pr ON pr.id = mv.procedimiento_id
+         LEFT JOIN proveedores pv ON pv.id = mv.proveedor_id
          ${where}
          ORDER BY mv.fecha DESC, mv.id DESC
          LIMIT ${limite}`,
@@ -345,21 +384,36 @@ router.post(
 
     const movimiento = await transaction(async (connection) => {
       const [filas] = await connection.query(
-        "SELECT id, nombre, stock FROM materiales WHERE id =  ? FOR UPDATE",
+        "SELECT id, nombre, stock, precio FROM materiales WHERE id =  ? FOR UPDATE",
         [body.materialId]
       );
       if (!filas.length) throw httpError(404, "Material no encontrado");
-      const delta = body.tipo === "ENTRADA" ? cantidad : -cantidad;
-      const [resultado] = await connection.query(
-        `INSERT INTO movimientos_materiales (material_id, tipo, cantidad, motivo, usuario, fecha)
-         VALUES (?, ?, ?, ?, ?, NOW())`,
-        [body.materialId, body.tipo, cantidad, body.motivo || "Movimiento de inventario", body.usuario || "Sistema"]
+      const material = filas[0];
+      const costoUnitario =
+        body.costoUnitario !== undefined ? toNumber(body.costoUnitario, 0) : Number(material.precio) || 0;
+      const id = await registrarMovimientoEnTransaccion(
+        connection,
+        body.materialId,
+        body.tipo,
+        cantidad,
+        body.motivo || "Movimiento de inventario",
+        body.usuario || "Sistema",
+        {
+          responsable: body.responsable || body.usuario || null,
+          destino: body.destino || null,
+          docenteId: toInt(body.docenteId),
+          estudianteId: toInt(body.estudianteId),
+          procedimientoId: toInt(body.procedimientoId),
+          hitoNumero: toInt(body.hitoNumero),
+          proveedorId: toInt(body.proveedorId),
+          loteId: toInt(body.loteId),
+          codigoLote: body.codigoLote || null,
+          costoUnitario,
+          costoTotal:
+            body.costoTotal !== undefined ? toNumber(body.costoTotal, 0) : Math.round(costoUnitario * cantidad * 100) / 100,
+        }
       );
-      await connection.query(
-        "UPDATE materiales SET stock = GREATEST(0, stock + ? ) WHERE id = ? ",
-        [delta, body.materialId]
-      );
-      return { id: resultado.insertId, material: filas[0].nombre, tipo: body.tipo, cantidad };
+      return { id, material: material.nombre, tipo: body.tipo, cantidad };
     });
 
     res.status(201).json({ ...movimiento, material: await getMaterial(body.materialId) });
@@ -371,22 +425,34 @@ router.post(
 router.get(
   "/catalogo/solicitudes",
   asyncHandler(async (req, res) => {
+    const conditions = [];
     const params = [];
-    let where = "";
     if (req.query.estado) {
-      where = "WHERE s.estado = ?";
+      conditions.push("s.estado = ?");
       params.push(req.query.estado);
     }
+    if (req.query.estudianteId) {
+      conditions.push("s.estudiante_id = ?");
+      params.push(toInt(req.query.estudianteId));
+    }
+    if (req.query.semestre) {
+      conditions.push("s.semestre_id = ?");
+      params.push(toInt(req.query.semestre));
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
     res.json(
       await query(
-        `SELECT s.id, s.estudiante, s.material_id AS materialId, m.nombre AS material,
+        `SELECT s.id, s.estudiante_id AS estudianteId, s.estudiante,
+                s.material_id AS materialId, m.nombre AS material,
                 s.procedimiento_id AS procedimientoId, pr.nombre AS procedimiento,
+                s.semestre_id AS semestreId, sem.etiqueta AS semestre,
                 CAST(s.cantidad AS DECIMAL(12,3)) AS cantidad,
                 s.cantidad_texto AS cantidadTexto, s.estado,
                 DATE_FORMAT(s.fecha, '%d/%m/%Y %H:%i') AS fecha
          FROM solicitudes_insumos s
          JOIN materiales m ON m.id = s.material_id
          LEFT JOIN procedimientos pr ON pr.id = s.procedimiento_id
+         LEFT JOIN semestres sem ON sem.id = s.semestre_id
          ${where}
          ORDER BY s.fecha DESC, s.id DESC`,
         params
@@ -407,12 +473,13 @@ router.post(
     await getMaterial(body.materialId);
     const [resultado] = await query(
       `INSERT INTO solicitudes_insumos
-        (estudiante, semestre_id, procedimiento_id, material_id, cantidad, cantidad_texto, estado, observaciones)
-       VALUES (?, ?, ?, ?, ?, ?, 'pendiente', ?)`,
+        (estudiante_id, estudiante, semestre_id, procedimiento_id, material_id, cantidad, cantidad_texto, estado, observaciones)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pendiente', ?)`,
       [
+        toInt(body.estudianteId),
         body.estudiante || "Estudiante",
-        body.semestreId || null,
-        body.procedimientoId || null,
+        toInt(body.semestreId),
+        toInt(body.procedimientoId),
         body.materialId,
         cantidad,
         body.cantidadTexto || null,
@@ -600,7 +667,7 @@ router.post(
 
     const lote = await transaction(async (connection) => {
       const [materiales] = await connection.query(
-        "SELECT id, nombre, unidad FROM materiales WHERE id = ? FOR UPDATE",
+        "SELECT id, nombre, unidad, precio FROM materiales WHERE id = ? FOR UPDATE",
         [body.materialId]
       );
       if (!materiales.length) throw httpError(404, "Material no encontrado");
@@ -635,13 +702,23 @@ router.post(
       );
 
       if (body.registrarEntrada !== false) {
+        const precio = Number(materiales[0].precio) || 0;
         await registrarMovimientoEnTransaccion(
           connection,
           body.materialId,
           "ENTRADA",
           cantidad,
           `Ingreso de lote ${codigoLote} (vence ${fechaVencimiento})`,
-          body.usuario || "Sistema"
+          body.usuario || "Sistema",
+          {
+            responsable: body.responsable || body.usuario || null,
+            destino: body.ubicacion || materiales[0].ubicacion || "Almacén central",
+            proveedorId: body.proveedorId || null,
+            loteId: resultado.insertId,
+            codigoLote,
+            costoUnitario: precio,
+            costoTotal: Math.round(precio * cantidad * 100) / 100,
+          }
         );
       }
 
@@ -688,13 +765,24 @@ router.put(
 
       const delta = cantidad - Number(actual.cantidad_actual);
       if (delta !== 0) {
+        const [materiales] = await connection.query("SELECT precio FROM materiales WHERE id = ?", [actual.material_id]);
+        const precio = Number(materiales[0]?.precio) || 0;
         await registrarMovimientoEnTransaccion(
           connection,
           actual.material_id,
           delta > 0 ? "ENTRADA" : "SALIDA",
           Math.abs(delta),
           `Ajuste de lote ${actual.codigo_lote}${delta < 0 ? " por descarte" : ""}`,
-          body.usuario || "Sistema"
+          body.usuario || "Sistema",
+          {
+            responsable: body.responsable || body.usuario || null,
+            destino: `Lote ${actual.codigo_lote}`,
+            proveedorId: actual.proveedor_id || null,
+            loteId: actual.id,
+            codigoLote: actual.codigo_lote,
+            costoUnitario: precio,
+            costoTotal: Math.round(precio * Math.abs(delta) * 100) / 100,
+          }
         );
       }
 
@@ -736,13 +824,24 @@ router.post(
         "UPDATE lotes_materiales SET estado = 'descartado', cantidad_actual = 0 WHERE id = ?",
         [req.params.id]
       );
+      const [materiales] = await connection.query("SELECT precio FROM materiales WHERE id = ?", [actual.material_id]);
+      const precio = Number(materiales[0]?.precio) || 0;
       await registrarMovimientoEnTransaccion(
         connection,
         actual.material_id,
         "SALIDA",
         cantidad,
         body.motivo || `Descarte por caducidad del lote ${actual.codigo_lote}`,
-        body.usuario || "Sistema"
+        body.usuario || "Sistema",
+        {
+          responsable: body.responsable || body.usuario || null,
+          destino: "Descarte por caducidad",
+          proveedorId: actual.proveedor_id || null,
+          loteId: actual.id,
+          codigoLote: actual.codigo_lote,
+          costoUnitario: precio,
+          costoTotal: Math.round(precio * cantidad * 100) / 100,
+        }
       );
       const [actualizados] = await connection.query("SELECT * FROM vw_lotes_caducidad WHERE id = ?", [req.params.id]);
       return actualizados[0];

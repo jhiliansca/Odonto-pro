@@ -307,7 +307,9 @@ router.patch(
   "/hoja-control/:id/lineas/:lineaId/despachar",
   asyncHandler(async (req, res) => {
     const hoja = await one(
-      "SELECT id, docente_id AS docenteId, estudiante_id AS estudianteId FROM hojas_control WHERE id = ?",
+      `SELECT id, docente_id AS docenteId, estudiante_id AS estudianteId,
+              procedimiento_id AS procedimientoId, semestre_id AS semestreId, gestion
+       FROM hojas_control WHERE id = ?`,
       [req.params.id]
     );
     if (!hoja) throw httpError(404, "Hoja de control no encontrada");
@@ -324,24 +326,37 @@ router.patch(
     await transaction(async (connection) => {
       if (linea.materialId) {
         const [materiales] = await connection.query(
-          "SELECT id, nombre, stock FROM materiales WHERE id = ? FOR UPDATE",
+          "SELECT id, nombre, stock, precio FROM materiales WHERE id = ? FOR UPDATE",
           [linea.materialId]
         );
         const material = materiales[0];
         if (!material) throw httpError(404, "Material no encontrado");
         const cantidad = Number(linea.cantidad) || 0;
+        const precio = Number(material.precio) || 0;
+        const hitoNumero = Number.isFinite(Number(linea.hito)) ? Number(linea.hito) : null;
         await connection.query("UPDATE materiales SET stock = GREATEST(0, stock - ?) WHERE id = ?", [
           cantidad,
           linea.materialId,
         ]);
         await connection.query(
-          `INSERT INTO movimientos_materiales (material_id, tipo, cantidad, motivo, usuario, fecha)
-           VALUES (?, 'SALIDA', ?, ?, ?, NOW())`,
+          `INSERT INTO movimientos_materiales
+            (material_id, tipo, cantidad, motivo, usuario, responsable, destino,
+             docente_id, estudiante_id, procedimiento_id, hito_numero,
+             costo_unitario, costo_total, fecha)
+           VALUES (?, 'SALIDA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
           [
             linea.materialId,
             cantidad,
             `Despacho hoja de control #${req.params.id}`,
             usuario,
+            usuario,
+            `Clínica Odontológica · Hoja #${req.params.id}`,
+            hoja.docenteId || null,
+            hoja.estudianteId || null,
+            hoja.procedimientoId || null,
+            hitoNumero,
+            precio,
+            Math.round(precio * cantidad * 100) / 100,
           ]
         );
       }

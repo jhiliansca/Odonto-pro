@@ -25,7 +25,8 @@ async function modulesFor(courseIds) {
 
 async function getCurso(id) {
   const curso = await one(
-    `SELECT id, nombre, instructor_id AS instructorId, COALESCE(instructor, '') AS instructor,
+    `SELECT id, nombre, instructor_id AS instructorId, semestre_id AS semestreId,
+            COALESCE(instructor, '') AS instructor,
             COALESCE(descripcion, '') AS descripcion,
             DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fechaInicio,
             DATE_FORMAT(fecha_fin, '%Y-%m-%d') AS fechaFin,
@@ -52,14 +53,27 @@ async function recalcProgreso(cursoId) {
 
 router.get(
   '/cursos',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const { semestre, semestreId } = req.query;
+    const conditions = [];
+    const params = [];
+    if (semestreId) {
+      conditions.push('c.semestre_id = ?');
+      params.push(toInt(semestreId));
+    } else if (semestre) {
+      conditions.push('c.semestre_id = (SELECT id FROM semestres WHERE numero = ? LIMIT 1)');
+      params.push(toInt(semestre));
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const cursos = await query(
-      `SELECT id, nombre, instructor_id AS instructorId, COALESCE(instructor, '') AS instructor,
-              COALESCE(descripcion, '') AS descripcion,
-              DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fechaInicio,
-              DATE_FORMAT(fecha_fin, '%Y-%m-%d') AS fechaFin,
-              progreso, estado
-       FROM cursos ORDER BY id ASC`
+      `SELECT c.id, c.nombre, c.instructor_id AS instructorId, c.semestre_id AS semestreId,
+              COALESCE(c.instructor, '') AS instructor,
+              COALESCE(c.descripcion, '') AS descripcion,
+              DATE_FORMAT(c.fecha_inicio, '%Y-%m-%d') AS fechaInicio,
+              DATE_FORMAT(c.fecha_fin, '%Y-%m-%d') AS fechaFin,
+              c.progreso, c.estado
+       FROM cursos c ${where} ORDER BY c.id ASC`,
+      params
     );
     const modules = await modulesFor(cursos.map((c) => c.id));
     res.json(cursos.map((curso) => ({ ...curso, modulos: modules.get(curso.id) || [] })));
@@ -81,12 +95,13 @@ router.post(
     const body = req.body || {};
     requireFields(body, ['nombre']);
     const result = await query(
-      `INSERT INTO cursos (nombre, instructor_id, instructor, descripcion, fecha_inicio, fecha_fin, progreso, estado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO cursos (nombre, instructor_id, instructor, semestre_id, descripcion, fecha_inicio, fecha_fin, progreso, estado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         body.nombre,
         toInt(body.instructorId),
         body.instructor || null,
+        toInt(body.semestreId),
         body.descripcion || null,
         body.fechaInicio || null,
         body.fechaFin || null,
@@ -124,6 +139,7 @@ router.put(
     if (body.nombre !== undefined) assign('nombre', body.nombre);
     if (body.instructorId !== undefined) assign('instructor_id', toInt(body.instructorId));
     if (body.instructor !== undefined) assign('instructor', body.instructor);
+    if (body.semestreId !== undefined) assign('semestre_id', toInt(body.semestreId));
     if (body.descripcion !== undefined) assign('descripcion', body.descripcion);
     if (body.fechaInicio !== undefined) assign('fecha_inicio', body.fechaInicio || null);
     if (body.fechaFin !== undefined) assign('fecha_fin', body.fechaFin || null);
