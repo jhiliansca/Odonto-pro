@@ -68,11 +68,8 @@ const EstudianteComprobantes = () => {
 
   const semestreId = useMemo(() => {
     const numero = Number(String(user?.semestre ?? '').replace(/\D/g, ''));
-    if (numero) {
-      const encontrado = semestres.find((s) => s.numero === numero);
-      if (encontrado) return encontrado.id;
-    }
-    return semestres[0]?.id;
+    if (!numero) return null;
+    return semestres.find((s) => s.numero === numero)?.id ?? null;
   }, [semestres, user?.semestre]);
 
   const cargarDatos = useCallback(async () => {
@@ -84,17 +81,21 @@ const EstudianteComprobantes = () => {
     setError('');
     try {
       const semestresData = await catalogoApi.semestres();
-      let semestreActual = semestreId;
+      setSemestres(semestresData);
+      const numero = Number(String(user?.semestre ?? '').replace(/\D/g, ''));
+      const semestreActual = semestresData.find((s) => s.numero === numero)?.id ?? null;
       if (!semestreActual) {
-        const numero = Number(String(user?.semestre ?? '').replace(/\D/g, ''));
-        semestreActual = semestresData.find((s) => s.numero === numero)?.id ?? semestresData[0]?.id;
+        setHitos([]);
+        setComprobantes([]);
+        setEstado(null);
+        setError('No se encontró tu semestre académico. Contacta a la coordinación.');
+        return;
       }
       const [hitosData, comprobantesData, estadoData] = await Promise.all([
         solvenciaApi.hitos(semestreActual),
-        solvenciaApi.comprobantes({ estudianteId }),
+        solvenciaApi.comprobantes({ estudianteId, semestreId: semestreActual }),
         solvenciaApi.estado(estudianteId, semestreActual),
       ]);
-      setSemestres(semestresData);
       setHitos(hitosData);
       setComprobantes(comprobantesData);
       setEstado(estadoData);
@@ -104,7 +105,7 @@ const EstudianteComprobantes = () => {
       setActualizando(false);
       setCargando(false);
     }
-  }, [estudianteId, semestreId, user?.semestre]);
+  }, [estudianteId, user?.semestre]);
 
   useEffect(() => {
     void cargarDatos();
@@ -281,6 +282,11 @@ const EstudianteComprobantes = () => {
                             <strong>{hito.etiqueta}</strong>
                             <span>Hito {hito.numero} · {formatearMonto(hito.monto)}</span>
                             <span>{hito.fechaLimite ? `Límite: ${hito.fechaLimite}` : 'Sin fecha límite'}</span>
+                            <span>
+                              {hito.tipo === 'induccion' ? 'Inducción' : 'Evaluación'}
+                              {hito.duracion ? ` · ${hito.duracion}` : ''}
+                              {` · Nota continua ${Number(hito.notaContinuaMax).toFixed(2)} / procesual ${Number(hito.notaProcesualMax).toFixed(2)}`}
+                            </span>
                           </div>
                           <span className={`ext-pill ${aprobado ? 'confirmada' : 'pendiente'}`}>
                             {aprobado ? 'Aprobado' : 'Pendiente'}

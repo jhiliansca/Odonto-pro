@@ -54,6 +54,7 @@ const DoctorPacientes: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<TabPaciente>('todos');
   const [showModal, setShowModal] = useState(false);
+  const [detalle, setDetalle] = useState<Paciente | null>(null);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [form, setForm] = useState<FormPaciente>(FORM_VACIO);
   const [pacienteAEliminar, setPacienteAEliminar] = useState<Paciente | null>(null);
@@ -104,6 +105,10 @@ const DoctorPacientes: React.FC = () => {
   };
 
   const handleVer = (paciente: Paciente) => {
+    setDetalle(paciente);
+  };
+
+  const handleEditar = (paciente: Paciente) => {
     setEditandoId(paciente.id);
     setForm({
       nombre: paciente.nombre,
@@ -249,7 +254,7 @@ const DoctorPacientes: React.FC = () => {
                     <span className="material-icons">visibility</span>
                     <span>Ver</span>
                   </button>
-                  <button className="quick-action-btn small" onClick={() => handleVer(paciente)}>
+                  <button className="quick-action-btn small" onClick={() => handleEditar(paciente)}>
                     <span className="material-icons">edit</span>
                     <span>Editar</span>
                   </button>
@@ -258,6 +263,87 @@ const DoctorPacientes: React.FC = () => {
             );
           })}
         </div>
+
+        {detalle && (
+          <div className="modal-overlay" onClick={() => setDetalle(null)}>
+            <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="doctor-paciente-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <h2 id="doctor-paciente-detalle-titulo">{detalle.nombre}</h2>
+                  <p className="date-display">Registrado el {fechaRegistro(detalle.created_at)}</p>
+                </div>
+                <button className="close-button" onClick={() => setDetalle(null)} aria-label="Cerrar detalle">
+                  <span className="material-icons">close</span>
+                </button>
+              </div>
+              <div className="modal-body">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Edad</label>
+                    <strong>{detalle.edad === null ? 'No registrada' : `${detalle.edad} años`}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`status-badge ${detalle.estado}`}>{etiquetaEstado(detalle.estado)}</span>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Teléfono</label>
+                    <strong>{detalle.telefono || 'Sin teléfono registrado'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Email</label>
+                    <strong>{detalle.email || 'Sin email registrado'}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Doctor</label>
+                    <strong>{detalle.doctor || 'Sin doctor registrado'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estudiante</label>
+                    <strong>{detalle.estudiante || 'Sin estudiante registrado'}</strong>
+                  </div>
+                </div>
+
+                <div className="section-heading">Tratamientos del paciente</div>
+                {tratamientos.filter((tratamiento) => tratamiento.paciente_id === detalle.id).length === 0 ? (
+                  <p className="doctor-email">Sin tratamientos registrados.</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Diagnóstico</th>
+                          <th>Sesiones</th>
+                          <th>Costo</th>
+                          <th>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tratamientos
+                          .filter((tratamiento) => tratamiento.paciente_id === detalle.id)
+                          .map((tratamiento) => (
+                            <tr key={tratamiento.id}>
+                              <td>{tratamiento.diagnostico}</td>
+                              <td>{tratamiento.sesiones_realizadas}/{tratamiento.sesiones}</td>
+                              <td>{tratamiento.costo}</td>
+                              <td><span className={`status-badge ${tratamiento.estado}`}>{etiquetaEstado(tratamiento.estado)}</span></td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+              <div className="modal-footer">
+                <button className="cancel-button" onClick={() => setDetalle(null)}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {showModal && (
           <div className="modal-overlay">

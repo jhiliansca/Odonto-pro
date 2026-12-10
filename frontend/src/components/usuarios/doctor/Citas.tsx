@@ -282,13 +282,44 @@ const DoctorCitas: React.FC = () => {
                 </button>
               </div>
               <div className="modal-body">
-                <p><strong>Paciente:</strong> {detalle.paciente ?? `Paciente #${detalle.paciente_id}`}</p>
-                <p><strong>Fecha:</strong> {detalle.fecha}</p>
-                <p><strong>Hora:</strong> {detalle.hora.slice(0, 5)}</p>
-                <p><strong>Tratamiento:</strong> {detalle.tratamiento}</p>
-                <p><strong>Estado:</strong> {etiquetaEstado(detalle.estado)}</p>
-                <p><strong>Teléfono:</strong> {detalle.telefono ?? 'Sin teléfono registrado'}</p>
-                <p><strong>Doctor:</strong> {detalle.doctor || 'Sin doctor registrado'}</p>
+                <div className="form-group">
+                  <label>Paciente</label>
+                  <strong>{detalle.paciente ?? `Paciente #${detalle.paciente_id}`}</strong>
+                </div>
+                <div className="form-group">
+                  <label>Tratamiento</label>
+                  <strong>{detalle.tratamiento}</strong>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Fecha</label>
+                    <strong>{new Date(detalle.fecha).toLocaleDateString('es-ES')}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Hora</label>
+                    <strong>{detalle.hora.slice(0, 5)}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`status-badge ${detalle.estado}`}>{etiquetaEstado(detalle.estado)}</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Teléfono</label>
+                    <strong>{detalle.telefono ?? 'Sin teléfono registrado'}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Doctor</label>
+                    <strong>{detalle.doctor || 'Sin doctor registrado'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estudiante</label>
+                    <strong>{detalle.estudiante || 'Sin estudiante registrado'}</strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

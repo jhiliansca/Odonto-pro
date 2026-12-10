@@ -11,6 +11,10 @@ export interface Persona {
   telefono: string | null;
   especialidad: string | null;
   semestre: string | null;
+  codigo?: string | null;
+  carrera?: string | null;
+  grupo?: string | null;
+  turno?: string | null;
   estado: string;
 }
 
@@ -143,25 +147,30 @@ function toTratamientoPayload(t: TratamientoPayload) {
   };
 }
 
+function queryString(params: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  });
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
 export const clinicaApi = {
-  resumen: () => request<ClinicaResumen>('/api/clinica/resumen'),
+  resumen: (filtros: { estudianteId?: number } = {}) =>
+    request<ClinicaResumen>(`/api/clinica/resumen${queryString(filtros)}`),
   doctores: () => request<Persona[]>('/api/clinica/doctores'),
   estudiantes: () => request<Persona[]>('/api/clinica/estudiantes'),
-  pacientes: () => request<Paciente[]>('/api/clinica/pacientes'),
+  pacientes: (filtros: Partial<{ estado: string; buscar: string; estudianteId: number }> = {}) =>
+    request<Paciente[]>(`/api/clinica/pacientes${queryString(filtros)}`),
   crearPaciente: (p: PacientePayload) =>
     request<Paciente>('/api/clinica/pacientes', { method: 'POST', body: JSON.stringify(toPacientePayload(p)) }),
   actualizarPaciente: (id: number, p: PacientePayload) =>
     request<Paciente>(`/api/clinica/pacientes/${id}`, { method: 'PUT', body: JSON.stringify(toPacientePayload(p)) }),
   eliminarPaciente: (id: number) =>
     request<void>(`/api/clinica/pacientes/${id}`, { method: 'DELETE' }),
-  citas: (params: Record<string, string | number> = {}) => {
-    const search = new URLSearchParams();
-    if (params) {
-      for (const [key, value] of Object.entries(params)) search.set(key, String(value));
-    }
-    const query = search.toString();
-    return request<Cita[]>(`/api/clinica/citas${query ? `?${query}` : ''}`);
-  },
+  citas: (params: Record<string, string | number | undefined> = {}) =>
+    request<Cita[]>(`/api/clinica/citas${queryString(params)}`),
   crearCita: (c: CitaPayload) =>
     request<Cita>('/api/clinica/citas', { method: 'POST', body: JSON.stringify(toCitaPayload(c)) }),
   actualizarCita: (id: number, c: CitaPayload) =>
@@ -169,14 +178,15 @@ export const clinicaApi = {
   cambiarEstadoCita: (id: number, estado: Cita['estado']) =>
     request<Cita>(`/api/clinica/citas/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ estado }) }),
   eliminarCita: (id: number) => request<void>(`/api/clinica/citas/${id}`, { method: 'DELETE' }),
-  tratamientos: () => request<Tratamiento[]>('/api/clinica/tratamientos'),
+  tratamientos: (filtros: Partial<{ estado: string; pacienteId: number; estudianteId: number }> = {}) =>
+    request<Tratamiento[]>(`/api/clinica/tratamientos${queryString(filtros)}`),
   crearTratamiento: (t: TratamientoPayload) =>
     request<Tratamiento>('/api/clinica/tratamientos', { method: 'POST', body: JSON.stringify(toTratamientoPayload(t)) }),
   actualizarTratamiento: (id: number, t: TratamientoPayload) =>
     request<Tratamiento>(`/api/clinica/tratamientos/${id}`, { method: 'PUT', body: JSON.stringify(toTratamientoPayload(t)) }),
   eliminarTratamiento: (id: number) => request<void>(`/api/clinica/tratamientos/${id}`, { method: 'DELETE' }),
-  historial: (pacienteId?: number) =>
-    request<Historial[]>(`/api/clinica/historial${pacienteId ? `?pacienteId=${pacienteId}` : ''}`),
+  historial: (filtros: Partial<{ pacienteId: number; estudianteId: number }> = {}) =>
+    request<Historial[]>(`/api/clinica/historial${queryString(filtros)}`),
   crearHistorial: (h: HistorialPayload) =>
     request<Historial>('/api/clinica/historial', { method: 'POST',
       body: JSON.stringify({

@@ -43,7 +43,7 @@
 .analitica-actividad li{display:flex;align-items:center;gap:.75rem;padding:.55rem 0;border-bottom:1px solid var(--border)}.analitica-actividad li:last-child{border-bottom:none}
 .analitica-actividad-icono{width:34px;height:34px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .analitica-actividad-icono.entrada{background:#dcfce7;color:#166534}.analitica-actividad-icono.salida{background:#fee2e2;color:#b91c1c}
-.analitica-actividad-detalle{display:flex;flex-direction:column;flex:1;min-width:0}.analitica-actividad-detalle strong{font-size:.85rem}.analitica-actividad-detalle span{font-size:.74rem;color:var(--text-muted)}
+.analitica-actividad-detalle{display:flex;flex-direction:column;flex:1;min-width:0}.analitica-actividad-detalle strong{font-size:.85rem}.analitica-actividad-detalle span{font-size:.74rem;color:var(--text-muted)}.analitica-actividad-detalle .analitica-actividad-contexto{font-size:.7rem;color:var(--brand-600);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .analitica-actividad-cantidad{display:flex;flex-direction:column;align-items:flex-end}.analitica-actividad-cantidad .entrada{color:#166534;font-weight:700}.analitica-actividad-cantidad .salida{color:#b91c1c;font-weight:700}.analitica-actividad-cantidad small{font-size:.7rem;color:var(--text-muted)}
 .analitica-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:.2rem .6rem;border-radius:99px;font-size:.75rem;font-weight:800}
 .analitica-badge.danger{background:#fee2e2;color:#b91c1c}.analitica-badge.warning{background:#fef3c7;color:#92400e}.analitica-badge.success{background:#dcfce7;color:#166534}

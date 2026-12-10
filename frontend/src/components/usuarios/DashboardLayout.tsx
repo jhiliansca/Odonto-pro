@@ -43,7 +43,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </button>
           <div className="mobile-bar-brand">
             <span className="mobile-bar-title">Clínica Unifranz</span>
-            <span className="mobile-bar-sub">Portal de Gestión</span>
+            <span className="mobile-bar-sub">OdontoPro · Portal de Gestión</span>
           </div>
           <div className="mobile-bar-user" title={userName}>
             {userName.charAt(0).toUpperCase()}

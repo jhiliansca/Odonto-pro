@@ -28,7 +28,7 @@ const Doctores: React.FC = () => {
   return (
     <DashboardLayout userType="administrador" userName={userName}>
       <div className="doctores-container">
-        <div className="page-header"><h1>Gestin de Docentes</h1><div className="page-header-note"><span className="material-icons">info</span>Datos detallados desde la base de datos</div></div>
+        <div className="page-header"><h1>Gestión de Docentes</h1><div className="page-header-note"><span className="material-icons">badge</span>Perfil de solo lectura · se edita desde Usuarios</div></div>
         <div className="stats-grid">
           <Card title="Total Docentes" value={stats.total} icon="medical_services" color="#0284c7" />
           <Card title="Activos" value={stats.activos} icon="check_circle" color="#16a34a" />
@@ -43,27 +43,62 @@ const Doctores: React.FC = () => {
         </div>
 
         <div className="doctores-grid">
-          {filtered.length ? filtered.map(d => (
-            <div key={d.id} className={`doctor-card perfil-card ${sel?.id===d.id?'selected':''}`} onClick={()=>setSel(sel?.id===d.id ? null : d)}>
-              <div className="perfil-card-top">
-                <div className={`doctor-avatar ${d.estado}`}>{ini(displayName(d))}</div>
-                <div className="doctor-info">
-                  <h3>{displayName(d)}</h3>
-                  <p className="doctor-especialidad">{d.especialidad || 'Especialidad no registrada'}</p>
-                  <div className="usuario-meta"><span className={`status-badge ${d.estado}`}>{d.estado}</span>{d.tituloAcademico && <span className="rol-badge docente">{d.tituloAcademico}</span>}</div>
+          {filtered.length ? filtered.map(d => {
+            const abierto = sel?.id === d.id;
+            return (
+              <div
+                key={d.id}
+                className={`doctor-card perfil-card ${abierto ? 'selected' : ''}`}
+                style={{ '--role-accent': '#2f7fb5' } as React.CSSProperties}
+                onClick={() => setSel(abierto ? null : d)}
+                role="button"
+                tabIndex={0}
+                aria-expanded={abierto}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(abierto ? null : d); } }}
+              >
+                <div className="perfil-card-top">
+                  <div className={`doctor-avatar ${d.estado}`}>{ini(displayName(d))}</div>
+                  <div className="doctor-info">
+                    <h3>{displayName(d)}</h3>
+                    <p className="doctor-especialidad">{d.especialidad || 'Especialidad no registrada'}</p>
+                    <div className="usuario-meta">
+                      <span className={`status-badge ${d.estado}`}>{d.estado}</span>
+                      {d.tituloAcademico && <span className="rol-badge docente">{d.tituloAcademico}</span>}
+                    </div>
+                  </div>
+                  <span className={`perfil-chevron ${abierto ? 'open' : ''}`} aria-hidden="true">
+                    <span className="material-icons">expand_more</span>
+                  </span>
                 </div>
+                <div className="perfil-details-grid">
+                  <div className="perfil-detail"><span className="material-icons">mail</span><div><small>Email</small><span>{d.email}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">call</span><div><small>Teléfono</small><span>{d.telefono || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">apartment</span><div><small>Departamento</small><span>{d.departamento || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">schedule</span><div><small>Horario</small><span>{d.horarioAtencion || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">badge</span><div><small>CI</small><span>{d.ci || 'Sin registrar'}</span></div></div>
+                  <div className="perfil-detail"><span className="material-icons">event</span><div><small>Registro</small><span>{d.fechaRegistro}</span></div></div>
+                </div>
+                {abierto && (
+                  <div className="perfil-extra">
+                    <div className="perfil-extra-block">
+                      <span className="perfil-extra-label"><span className="material-icons">menu_book</span>Biografía</span>
+                      <p>{d.biografia || 'Sin biografía registrada.'}</p>
+                    </div>
+                    <div className="perfil-extra-cols">
+                      <div className="perfil-extra-block">
+                        <span className="perfil-extra-label"><span className="material-icons">location_on</span>Dirección</span>
+                        <p>{d.direccion || 'Sin registrar'}</p>
+                      </div>
+                      <div className="perfil-extra-block">
+                        <span className="perfil-extra-label"><span className="material-icons">sticky_note_2</span>Observaciones</span>
+                        <p>{d.observaciones || 'Sin observaciones'}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="perfil-details-grid">
-                <div className="perfil-detail"><span className="material-icons">mail</span><div><small>Email</small><span>{d.email}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">call</span><div><small>Telfono</small><span>{d.telefono || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">apartment</span><div><small>Departamento</small><span>{d.departamento || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">schedule</span><div><small>Horario</small><span>{d.horarioAtencion || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">badge</span><div><small>CI</small><span>{d.ci || ''}</span></div></div>
-                <div className="perfil-detail"><span className="material-icons">event</span><div><small>Registro</small><span>{d.fechaRegistro}</span></div></div>
-              </div>
-              {sel?.id===d.id && <div className="perfil-extra"><p><strong>Biografa:</strong> {d.biografia || 'Sin biografa registrada.'}</p><p><strong>Direccin:</strong> {d.direccion || ''} <strong>Obs:</strong> {d.observaciones || ''}</p></div>}
-            </div>
-          )) : <div className="no-results"><span className="material-icons">search_off</span><p>{cargando?'Cargando docentes...':'No hay docentes registrados con estos filtros.'}</p></div>}
+            );
+          }) : <div className="no-results"><span className="material-icons">search_off</span><p>{cargando?'Cargando docentes...':'No hay docentes registrados con estos filtros.'}</p></div>}
         </div>
       </div>
     </DashboardLayout>

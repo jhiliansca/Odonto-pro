@@ -12,6 +12,7 @@ interface Bloque {
   etiqueta: string;
   paciente: string;
   estado: 'ocupado';
+  cita: Cita;
 }
 
 interface Dia {
@@ -29,6 +30,7 @@ const DoctorHorarios: React.FC = () => {
   const [estudiantes, setEstudiantes] = useState<number>(0);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<Cita | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -66,6 +68,7 @@ const DoctorHorarios: React.FC = () => {
         etiqueta: cita.tratamiento,
         paciente: cita.paciente ?? `Paciente #${cita.paciente_id}`,
         estado: 'ocupado' as const,
+        cita,
       }))
       .sort((a, b) => a.hora.localeCompare(b.hora)),
   }));
@@ -133,10 +136,24 @@ const DoctorHorarios: React.FC = () => {
                   <h3>{dia.nombre}</h3>
                   <ul>
                     {dia.bloques.map(bloque => (
-                      <li key={bloque.id} className={bloque.estado}>
+                      <li
+                        key={bloque.id}
+                        className={bloque.estado}
+                        role="button"
+                        tabIndex={0}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => setDetalle(bloque.cita)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            setDetalle(bloque.cita);
+                          }
+                        }}
+                      >
                         <strong>{bloque.hora}</strong>
                         {bloque.etiqueta}
                         <small>{bloque.paciente}</small>
+                        <small className="ext-sub">Ver detalle</small>
                       </li>
                     ))}
                     {dia.bloques.length === 0 && (
@@ -148,6 +165,61 @@ const DoctorHorarios: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {detalle && (
+          <div className="modal-overlay" onClick={() => setDetalle(null)}>
+            <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="horario-cita-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <h2 id="horario-cita-detalle-titulo">Detalle de la cita</h2>
+                  <p className="ext-sub" style={{ marginTop: '0.2rem' }}>
+                    {new Date(detalle.fecha).toLocaleDateString('es-ES')} · {detalle.hora.slice(0, 5)}
+                  </p>
+                </div>
+                <button className="close-button" onClick={() => setDetalle(null)} aria-label="Cerrar detalle">
+                  <span className="material-icons">close</span>
+                </button>
+              </div>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Paciente</label>
+                  <strong>{detalle.paciente || `Paciente #${detalle.paciente_id}`}</strong>
+                </div>
+                <div className="form-group">
+                  <label>Tratamiento</label>
+                  <strong>{detalle.tratamiento}</strong>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Fecha</label>
+                    <strong>{new Date(detalle.fecha).toLocaleDateString('es-ES')}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Hora</label>
+                    <strong>{detalle.hora.slice(0, 5)}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`status-badge ${detalle.estado}`}>{detalle.estado}</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Teléfono</label>
+                    <strong>{detalle.telefono || 'Sin teléfono registrado'}</strong>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Doctor</label>
+                  <strong>{detalle.doctor || 'Sin doctor registrado'}</strong>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="cancel-button" onClick={() => setDetalle(null)}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

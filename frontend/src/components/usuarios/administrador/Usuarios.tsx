@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../DashboardLayout';
 import Card from '../Card';
 import ConfirmDialog from '../../ui/ConfirmDialog';
+import { roleMeta } from '../roleConfig';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/StateViews';
 import {
   actualizarUser,
@@ -287,7 +288,11 @@ const Usuarios: React.FC = () => {
         ) : (
           <div className="usuarios-grid">
             {filteredUsuarios.map((usuario) => (
-              <div key={usuario.id} className="usuario-card">
+              <div
+                key={usuario.id}
+                className="usuario-card"
+                style={{ '--role-accent': roleMeta[usuario.rol]?.color || 'var(--brand-600)' } as React.CSSProperties}
+              >
                 <div className={`usuario-avatar ${usuario.estado}`}>
                   {usuario.nombre.charAt(0).toUpperCase()}
                 </div>
@@ -295,10 +300,16 @@ const Usuarios: React.FC = () => {
                   <h3>{displayName(usuario)}</h3>
                   <p className="usuario-email">{usuario.email}</p>
                   <div className="usuario-meta">
-                    <span className={`rol-badge ${usuario.rol}`}>{usuario.rol}</span>
+                    <span className="rol-badge">
+                      <span className="material-icons">{roleMeta[usuario.rol]?.icon || 'person'}</span>
+                      {roleMeta[usuario.rol]?.label || usuario.rol}
+                    </span>
                     <span className={`status-badge ${usuario.estado}`}>{usuario.estado}</span>
                   </div>
-                  <p className="usuario-email">{usuario.fechaRegistro}</p>
+                  <p className="usuario-meta-line">
+                    <span className="material-icons">event</span>
+                    Registrado: {usuario.fechaRegistro}
+                  </p>
                 </div>
                 <div className="usuario-actions">
                   <button
@@ -348,68 +359,101 @@ const Usuarios: React.FC = () => {
                 <button type="button" className="close-button" onClick={cerrarModal} aria-label="Cerrar"><span className="material-icons">close</span></button>
               </div>
               <div className="modal-body">
-                <div className="form-section-title">Informacin bsica</div>
+                <div className="perfil-modal-preview" style={{ '--role-accent': roleMeta[formulario.rol]?.color || 'var(--brand-600)' } as React.CSSProperties}>
+                  <div className="perfil-modal-avatar">
+                    {formulario.nombre
+                      ? formulario.nombre.charAt(0).toUpperCase()
+                      : <span className="material-icons">person</span>}
+                  </div>
+                  <div className="perfil-modal-ident">
+                    <h3>{[formulario.nombre, formulario.apellido].filter(Boolean).join(' ') || 'Nuevo usuario'}</h3>
+                    <span className="rol-badge">
+                      <span className="material-icons">{roleMeta[formulario.rol]?.icon || 'person'}</span>
+                      {roleMeta[formulario.rol]?.label || formulario.rol}
+                    </span>
+                  </div>
+                  <span className={`status-badge ${editandoId !== null ? 'activo' : 'pendiente'}`}>
+                    {editandoId !== null ? 'Edición' : 'Nuevo'}
+                  </span>
+                </div>
+
+                <div className="form-section-title"><span className="material-icons">person</span>Datos personales</div>
                 <div className="form-row">
                   <div className="form-group"><label htmlFor="nombre">Nombre*</label><input id="nombre" name="nombre" value={formulario.nombre} onChange={handleInputChange} required /></div>
                   <div className="form-group"><label htmlFor="apellido">Apellido</label><input id="apellido" name="apellido" value={formulario.apellido} onChange={handleInputChange} /></div>
                 </div>
                 <div className="form-row">
-                  <div className="form-group"><label htmlFor="email">Email*</label><input type="email" id="email" name="email" value={formulario.email} onChange={handleInputChange} required /></div>
-                  <div className="form-group"><label htmlFor="rol">Rol*</label><select id="rol" name="rol" value={formulario.rol} onChange={handleInputChange}>{ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}</select></div>
-                </div>
-                <div className="form-row">
-                  <div className="form-group"><label htmlFor="telefono">Telfono</label><input id="telefono" name="telefono" value={formulario.telefono} onChange={handleInputChange} /></div>
                   <div className="form-group"><label htmlFor="ci">CI</label><input id="ci" name="ci" value={formulario.ci} onChange={handleInputChange} /></div>
-                </div>
-                <div className="form-row">
-                  <div className="form-group"><label htmlFor="direccion">Direccin</label><input id="direccion" name="direccion" value={formulario.direccion} onChange={handleInputChange} /></div>
                   <div className="form-group"><label htmlFor="fechaNacimiento">Fecha de nacimiento</label><input type="date" id="fechaNacimiento" name="fechaNacimiento" value={formulario.fechaNacimiento.slice(0,10) || ''} onChange={handleInputChange} /></div>
                 </div>
                 <div className="form-row">
-                  <div className="form-group"><label htmlFor="genero">Gnero</label><select id="genero" name="genero" value={formulario.genero} onChange={handleInputChange}><option value="">Seleccionar</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="otro">Otro</option><option value="prefiero_no_decir">Prefiero no decir</option></select></div>
-                  <div className="form-group"><label htmlFor="empresa">Empresa/Institucin</label><input id="empresa" name="empresa" value={formulario.empresa} onChange={handleInputChange} /></div>
+                  <div className="form-group"><label htmlFor="genero">Género</label><select id="genero" name="genero" value={formulario.genero} onChange={handleInputChange}><option value="">Seleccionar</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="otro">Otro</option><option value="prefiero_no_decir">Prefiero no decir</option></select></div>
+                  <div className="form-group"><label htmlFor="empresa">Empresa/Institución</label><input id="empresa" name="empresa" value={formulario.empresa} onChange={handleInputChange} /></div>
+                </div>
+
+                <div className="form-section-title"><span className="material-icons">contact_mail</span>Contacto</div>
+                <div className="form-row">
+                  <div className="form-group"><label htmlFor="email">Email*</label><input type="email" id="email" name="email" value={formulario.email} onChange={handleInputChange} required /></div>
+                  <div className="form-group"><label htmlFor="telefono">Teléfono</label><input id="telefono" name="telefono" value={formulario.telefono} onChange={handleInputChange} /></div>
+                </div>
+                <div className="form-group"><label htmlFor="direccion">Dirección</label><input id="direccion" name="direccion" value={formulario.direccion} onChange={handleInputChange} /></div>
+
+                <div className="form-section-title"><span className="material-icons">verified_user</span>Rol del usuario</div>
+                <div className="role-picker">
+                  {ROLES.map(r => (
+                    <button
+                      type="button"
+                      key={r.value}
+                      className={`role-chip ${formulario.rol === r.value ? 'active' : ''}`}
+                      onClick={() => setFormulario(prev => ({ ...prev, rol: r.value }))}
+                    >
+                      <span className="material-icons">{roleMeta[r.value]?.icon || 'person'}</span>
+                      <span>{r.label}</span>
+                    </button>
+                  ))}
                 </div>
 
                 {formulario.rol === 'estudiante' && (<>
-                  <div className="form-section-title">Informacin acadmica del estudiante</div>
+                  <div className="form-section-title"><span className="material-icons">school</span>Información académica del estudiante</div>
                   <div className="form-row">
                     <div className="form-group"><label htmlFor="semestre">Semestre que cursa</label><input id="semestre" name="semestre" value={formulario.semestre} onChange={handleInputChange} placeholder="Ej. 8" /></div>
-                    <div className="form-group"><label htmlFor="tipoSemestre">Tipo de semestre</label><select id="tipoSemestre" name="tipoSemestre" value={formulario.tipoSemestre} onChange={handleInputChange}><option value="">Seleccionar</option><option value="Regular">Regular</option><option value="Regular - ltimo ao">Regular - ltimo ao</option><option value="Verano">Verano</option><option value="Rezagado">Rezagado</option><option value="Internado">Internado</option></select></div>
+                    <div className="form-group"><label htmlFor="tipoSemestre">Tipo de semestre</label><select id="tipoSemestre" name="tipoSemestre" value={formulario.tipoSemestre} onChange={handleInputChange}><option value="">Seleccionar</option><option value="Regular">Regular</option><option value="Regular - último año">Regular - último año</option><option value="Verano">Verano</option><option value="Rezagado">Rezagado</option><option value="Internado">Internado</option></select></div>
                   </div>
                   <div className="form-row">
-                    <div className="form-group"><label htmlFor="carrera">Carrera/Programa</label><input id="carrera" name="carrera" value={formulario.carrera} onChange={handleInputChange} placeholder="Ej. Odontologa" /></div>
+                    <div className="form-group"><label htmlFor="carrera">Carrera/Programa</label><input id="carrera" name="carrera" value={formulario.carrera} onChange={handleInputChange} placeholder="Ej. Odontología" /></div>
                     <div className="form-group"><label htmlFor="grupo">Grupo/Paralelo</label><input id="grupo" name="grupo" value={formulario.grupo} onChange={handleInputChange} placeholder="Ej. A" /></div>
                   </div>
-                  <div className="form-group"><label htmlFor="turno">Turno</label><select id="turno" name="turno" value={formulario.turno} onChange={handleInputChange}><option value="">Seleccionar</option><option value="Maana">Maana</option><option value="Tarde">Tarde</option><option value="Noche">Noche</option></select></div>
+                  <div className="form-group"><label htmlFor="turno">Turno</label><select id="turno" name="turno" value={formulario.turno} onChange={handleInputChange}><option value="">Seleccionar</option><option value="Mañana">Mañana</option><option value="Tarde">Tarde</option><option value="Noche">Noche</option></select></div>
                 </>)}
 
                 {formulario.rol === 'docente' && (<>
-                  <div className="form-section-title">Informacin del docente</div>
+                  <div className="form-section-title"><span className="material-icons">medical_services</span>Información del docente</div>
                   <div className="form-row">
                     <div className="form-group"><label htmlFor="especialidad">Especialidad</label><input id="especialidad" name="especialidad" value={formulario.especialidad} onChange={handleInputChange} /></div>
-                    <div className="form-group"><label htmlFor="tituloAcademico">Ttulo acadmico</label><input id="tituloAcademico" name="tituloAcademico" value={formulario.tituloAcademico} onChange={handleInputChange} /></div>
+                    <div className="form-group"><label htmlFor="tituloAcademico">Título académico</label><input id="tituloAcademico" name="tituloAcademico" value={formulario.tituloAcademico} onChange={handleInputChange} /></div>
                   </div>
                   <div className="form-row">
-                    <div className="form-group"><label htmlFor="departamento">Departamento/rea</label><input id="departamento" name="departamento" value={formulario.departamento} onChange={handleInputChange} /></div>
-                    <div className="form-group"><label htmlFor="horarioAtencion">Horario de atencin</label><input id="horarioAtencion" name="horarioAtencion" value={formulario.horarioAtencion} onChange={handleInputChange} placeholder="Ej. Lun-Mie 08:00-12:00" /></div>
+                    <div className="form-group"><label htmlFor="departamento">Departamento/Área</label><input id="departamento" name="departamento" value={formulario.departamento} onChange={handleInputChange} /></div>
+                    <div className="form-group"><label htmlFor="horarioAtencion">Horario de atención</label><input id="horarioAtencion" name="horarioAtencion" value={formulario.horarioAtencion} onChange={handleInputChange} placeholder="Ej. Lun-Mié 08:00-12:00" /></div>
                   </div>
-                  <div className="form-group"><label htmlFor="biografia">Biografa/Perfil profesional</label><textarea id="biografia" name="biografia" value={formulario.biografia} onChange={(e)=>setFormulario(p=>({...p,biografia:e.target.value}))} rows={3} /></div>
+                  <div className="form-group"><label htmlFor="biografia">Biografía/Perfil profesional</label><textarea id="biografia" name="biografia" value={formulario.biografia} onChange={(e)=>setFormulario(p=>({...p,biografia:e.target.value}))} rows={3} /></div>
                 </>)}
 
                 {!['estudiante','docente'].includes(formulario.rol) && (<>
-                  <div className="form-section-title">Informacin del rol</div>
+                  <div className="form-section-title"><span className="material-icons">work</span>Información del rol</div>
                   <div className="form-row">
-                    <div className="form-group"><label htmlFor="departamento">Departamento/rea</label><input id="departamento" name="departamento" value={formulario.departamento} onChange={handleInputChange} /></div>
+                    <div className="form-group"><label htmlFor="departamento">Departamento/Área</label><input id="departamento" name="departamento" value={formulario.departamento} onChange={handleInputChange} /></div>
                     <div className="form-group"><label htmlFor="horarioAtencion">Horario</label><input id="horarioAtencion" name="horarioAtencion" value={formulario.horarioAtencion} onChange={handleInputChange} /></div>
                   </div>
                 </>)}
 
-                <div className="form-group"><label htmlFor="observaciones">Observaciones</label><textarea id="observaciones" name="observaciones" value={formulario.observaciones} onChange={(e)=>setFormulario(p=>({...p,observaciones:e.target.value}))} rows={2} /></div>
+                <div className="form-section-title"><span className="material-icons">notes</span>Observaciones</div>
+                <div className="form-group"><textarea id="observaciones" name="observaciones" value={formulario.observaciones} onChange={(e)=>setFormulario(p=>({...p,observaciones:e.target.value}))} rows={2} /></div>
 
                 {editandoId === null ? (
-                  <><div className="form-section-title">Credenciales</div><div className="form-row">
-                    <div className="form-group"><label htmlFor="password">Contrasea*</label><input type="password" id="password" name="password" value={formulario.password} onChange={handleInputChange} required /></div>
-                    <div className="form-group"><label htmlFor="confirmPassword">Confirmar Contrasea*</label><input type="password" id="confirmPassword" name="confirmPassword" value={formulario.confirmPassword} onChange={handleInputChange} required /></div>
+                  <><div className="form-section-title"><span className="material-icons">lock</span>Credenciales de acceso</div><div className="form-row">
+                    <div className="form-group"><label htmlFor="password">Contraseña*</label><input type="password" id="password" name="password" value={formulario.password} onChange={handleInputChange} required /></div>
+                    <div className="form-group"><label htmlFor="confirmPassword">Confirmar contraseña*</label><input type="password" id="confirmPassword" name="confirmPassword" value={formulario.confirmPassword} onChange={handleInputChange} required /></div>
                   </div></>
                 ) : null}
               </div>

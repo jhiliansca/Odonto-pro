@@ -2,6 +2,7 @@ import type { ChangeEvent, CSSProperties, FC, FormEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DashboardLayout from '../DashboardLayout';
 import { catalogoApi } from '../../../services/catalogoApi';
+import { getStoredUser } from '../../../services/authApi';
 import type {
   EstadoSolicitud,
   EstadoStock,
@@ -62,6 +63,10 @@ function formatearNumero(valor: number): string {
 }
 
 const EstudianteInsumos: FC = () => {
+  const usuario = useMemo(() => getStoredUser(), []);
+  const estudianteId = usuario?.id ?? null;
+  const semestreNumero = usuario?.semestre ? Number(usuario.semestre) : null;
+  const [semestreId, setSemestreId] = useState<number | null>(null);
   const [materiales, setMateriales] = useState<Material[]>([]);
   const [procedimientos, setProcedimientos] = useState<Procedimiento[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
@@ -73,6 +78,7 @@ const EstudianteInsumos: FC = () => {
   const [filtroStock, setFiltroStock] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('');
   const [showModal, setShowModal] = useState(false);
+  const [detalleSolicitud, setDetalleSolicitud] = useState<Solicitud | null>(null);
   const [nuevo, setNuevo] = useState<FormularioSolicitud>(formularioVacio);
   const [detalle, setDetalle] = useState<ProcedimientoDetalle | null>(null);
   const [detalleCargando, setDetalleCargando] = useState(false);
@@ -88,12 +94,19 @@ const EstudianteInsumos: FC = () => {
     setActualizando(true);
     setError('');
     try {
-      const [materialesData, procedimientosData, solicitudesData] = await Promise.all([
-        catalogoApi.materiales(),
-        catalogoApi.procedimientos(),
-        catalogoApi.solicitudes(),
+      const semestresData = await catalogoApi.semestres();
+      const semestre = semestreNumero !== null
+        ? semestresData.find((s) => s.numero === semestreNumero) || null
+        : null;
+      const [procedimientosData, materialesData, solicitudesData] = await Promise.all([
+        semestreNumero !== null
+          ? catalogoApi.procedimientos({ semestre: semestreNumero })
+          : Promise.resolve<Procedimiento[]>([]),
+        semestre ? catalogoApi.materiales({ semestre: semestre.id }) : Promise.resolve<Material[]>([]),
+        estudianteId !== null ? catalogoApi.solicitudes({ estudianteId }) : Promise.resolve<Solicitud[]>([]),
       ]);
       if (!montadoRef.current || id !== peticionRef.current) return;
+      setSemestreId(semestre ? semestre.id : null);
       setMateriales(materialesData);
       setProcedimientos(procedimientosData);
       setSolicitudes(solicitudesData);
@@ -106,7 +119,7 @@ const EstudianteInsumos: FC = () => {
         setCargando(false);
       }
     }
-  }, []);
+  }, [estudianteId, semestreNumero]);
 
   useEffect(() => {
     montadoRef.current = true;
@@ -198,9 +211,11 @@ const EstudianteInsumos: FC = () => {
   );
 
   const nombreEstudiante = useMemo(() => {
+    const propio = [usuario?.nombre, usuario?.apellido].filter(Boolean).join(' ').trim();
+    if (propio) return propio;
     const nombre = solicitudes.find((s) => s.estudiante.trim())?.estudiante.trim() || '';
     return nombre || 'Estudiante';
-  }, [solicitudes]);
+  }, [usuario, solicitudes]);
 
   const abrirSolicitud = (material?: Material) => {
     setNuevo({ ...formularioVacio, materialId: material ? String(material.id) : '' });
@@ -265,7 +280,9 @@ const EstudianteInsumos: FC = () => {
         procedimientoId: Number(nuevo.procedimientoId),
         cantidad,
         cantidadTexto: nuevo.cantidadTexto.trim() || undefined,
+        estudianteId: estudianteId ?? undefined,
         estudiante: nombreEstudiante,
+        semestreId: semestreId ?? undefined,
       });
       if (montadoRef.current) {
         setShowModal(false);
@@ -285,8 +302,8 @@ const EstudianteInsumos: FC = () => {
       <div className="ext-page">
         <div className="ext-header">
           <div>
-            <h1>Insumos de Práctica</h1>
-            <p className="ext-sub">Consulta el catálogo real de materiales y registra solicitudes para tus procedimientos.</p>
+            <h1>Insumos de mi semestre</h1>
+            <p className="ext-sub">Consulta los materiales y procedimientos de tu semestre y revisa tus solicitudes de práctica.</p>
           </div>
           <div className="ext-actions">
             <button className="add-button" onClick={() => void cargarDatos()} disabled={actualizando}>
@@ -319,6 +336,12 @@ const EstudianteInsumos: FC = () => {
               <div className="ext-form-note">
                 <span className="material-icons">check_circle</span>
                 <span>{notificacion}</span>
+              </div>
+            )}
+            {!semestreId && (
+              <div className="ext-form-note">
+                <span className="material-icons">info</span>
+                <span>No se encontró tu semestre asignado. Contacta al administrador para ver el catálogo de tu semestre.</span>
               </div>
             )}
 
@@ -455,9 +478,18 @@ const EstudianteInsumos: FC = () => {
                           <span>{solicitud.cantidadTexto || formatearNumero(solicitud.cantidad)} · {solicitud.fecha}</span>
                           <span>{solicitud.procedimiento || 'Sin procedimiento'} · {solicitud.estudiante}</span>
                         </div>
-                        <span className={`ext-pill ${clasesEstado[solicitud.estado]}`}>
-                          {etiquetasEstado[solicitud.estado]}
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'flex-end' }}>
+                          <span className={`ext-pill ${clasesEstado[solicitud.estado]}`}>
+                            {etiquetasEstado[solicitud.estado]}
+                          </span>
+                          <button
+                            type="button"
+                            className="view-all-button"
+                            onClick={() => setDetalleSolicitud(solicitud)}
+                          >
+                            Ver
+                          </button>
+                        </div>
                       </div>
                     ))
                   )}
@@ -465,6 +497,61 @@ const EstudianteInsumos: FC = () => {
               </div>
             </div>
           </>
+        )}
+
+        {detalleSolicitud && (
+          <div className="modal-overlay" onClick={() => setDetalleSolicitud(null)}>
+            <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="solicitud-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <h2 id="solicitud-detalle-titulo">Detalle de la solicitud</h2>
+                  <p className="ext-sub" style={{ marginTop: '0.2rem' }}>Solicitud #{detalleSolicitud.id}</p>
+                </div>
+                <button className="close-button" onClick={() => setDetalleSolicitud(null)} aria-label="Cerrar detalle">
+                  <span className="material-icons">close</span>
+                </button>
+              </div>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Material</label>
+                  <strong>{detalleSolicitud.material}</strong>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Cantidad</label>
+                    <strong>{detalleSolicitud.cantidadTexto || formatearNumero(detalleSolicitud.cantidad)}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`ext-pill ${clasesEstado[detalleSolicitud.estado]}`}>
+                      {etiquetasEstado[detalleSolicitud.estado]}
+                    </span>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Procedimiento</label>
+                  <strong>{detalleSolicitud.procedimiento || 'Sin procedimiento'}</strong>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Semestre</label>
+                    <strong>{detalleSolicitud.semestre || 'Sin semestre'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Fecha</label>
+                    <strong>{detalleSolicitud.fecha}</strong>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Estudiante</label>
+                  <strong>{detalleSolicitud.estudiante}</strong>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="cancel-button" onClick={() => setDetalleSolicitud(null)}>Cerrar</button>
+              </div>
+            </div>
+          </div>
         )}
 
         {showModal && (

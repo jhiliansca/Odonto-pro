@@ -17,7 +17,7 @@ const { USUARIOS } = vi.hoisted(() => ({
   USUARIOS: {
     'admin@odontopro.local': { rol: 'administrador', nombre: 'Ana Administradora' },
     'docente@odontopro.local': { rol: 'docente', nombre: 'Carlos Docente' },
-    'estudiante@odontopro.local': { rol: 'estudiante', nombre: 'Elena Estudiante' },
+    'cbba.elena.flo@unifranz.edu.bo': { rol: 'estudiante', nombre: 'Elena Flores' },
     'recepcionista@odontopro.local': { rol: 'recepcionista', nombre: 'Lucía Recepción' },
     'inventario@odontopro.local': { rol: 'inventario', nombre: 'María Almacén' },
   } as Record<string, { rol: string; nombre: string }>,
@@ -100,6 +100,7 @@ describe('Login Component', () => {
         semestre: null,
         empresa: null,
         proveedorId: null,
+        codigo: null,
         estado: 'activo' as const,
         fechaRegistro: '01/01/2026',
         fechaRegistroISO: '2026-01-01',

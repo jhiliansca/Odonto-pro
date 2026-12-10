@@ -150,3 +150,33 @@
 .form-group textarea{width:100%;padding:.625rem .875rem;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.875rem;background:var(--surface);color:var(--text);resize:vertical;font-family:inherit}
 .form-group textarea:focus{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-500) 12%, transparent)}
 @media(max-width:700px){.perfil-details-grid{grid-template-columns:1fr}.modal-content-wide{max-width:100%}}
+
+/* ============================================================
+   Perfil de estudiante · tarjeta refinada (teal + menta)
+   ============================================================ */
+.page-header-note{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .8rem;background:var(--brand-50);color:var(--brand-700);border:1px solid var(--brand-100);border-radius:999px;font-size:.78rem;font-weight:600}
+.page-header-note .material-icons{font-size:1rem}
+.perfil-card{position:relative;overflow:hidden;padding:1.15rem 1.2rem;gap:1rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.perfil-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--role-accent,var(--brand-500)),color-mix(in srgb,var(--role-accent,var(--brand-500)) 40%,transparent));opacity:.9}
+.perfil-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg),var(--glow-mint);border-color:color-mix(in srgb,var(--role-accent,var(--brand-500)) 35%,var(--border))}
+.perfil-card.selected{border-color:color-mix(in srgb,var(--role-accent,var(--brand-500)) 55%,var(--border));box-shadow:0 0 0 3px color-mix(in srgb,var(--role-accent,var(--brand-500)) 14%,transparent),var(--shadow-md)}
+.perfil-card-top{align-items:flex-start;gap:.9rem}
+.perfil-chevron{margin-left:auto;width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--bg);color:var(--text-muted);transition:background var(--transition),color var(--transition)}
+.perfil-chevron .material-icons{font-size:1.2rem;transition:transform .25s ease}
+.perfil-chevron.open{background:color-mix(in srgb,var(--role-accent,var(--brand-500)) 16%,#fff);color:var(--role-accent,var(--brand-600))}
+.perfil-chevron.open .material-icons{transform:rotate(180deg)}
+.perfil-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.perfil-detail{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem .7rem;background:var(--surface-tint);border:1px solid var(--border);border-radius:var(--radius-md);transition:background var(--transition),border-color var(--transition)}
+.perfil-detail:hover{background:#fff;border-color:color-mix(in srgb,var(--role-accent,var(--brand-500)) 28%,var(--border))}
+.perfil-detail .material-icons{font-size:1.05rem;color:var(--role-accent,var(--brand-600));margin-top:.1rem;flex-shrink:0}
+.perfil-detail small{display:block;font-size:.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.perfil-detail span,.perfil-detail div span{font-size:.8rem;color:var(--text-secondary);word-break:break-word}
+.perfil-extra{display:flex;flex-direction:column;gap:.7rem;padding:.9rem;border-radius:var(--radius-md);background:linear-gradient(135deg,color-mix(in srgb,var(--role-accent,var(--brand-500)) 8%,#fff),var(--surface-tint));border:1px solid color-mix(in srgb,var(--role-accent,var(--brand-500)) 22%,var(--border));animation:fadeSlide .25s ease}
+.perfil-extra-label{display:inline-flex;align-items:center;gap:.35rem;margin-bottom:.2rem;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:color-mix(in srgb,var(--role-accent,var(--brand-600)) 78%,var(--text))}
+.perfil-extra-label .material-icons{font-size:.95rem}
+.perfil-extra p{margin:0;font-size:.84rem;color:var(--text-secondary);line-height:1.5}
+.perfil-extra-cols{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.estudiante-avatar{background:linear-gradient(135deg,#f2c06b,#d99a3a);box-shadow:0 10px 20px -12px rgba(217,154,58,.7)}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.usuario-meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.35rem}
+@media(max-width:700px){.perfil-details-grid{grid-template-columns:1fr}.perfil-extra-cols{grid-template-columns:1fr}}

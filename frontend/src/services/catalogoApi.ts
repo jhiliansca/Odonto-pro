@@ -1,5 +1,4 @@
 // Cliente del catálogo real de insumos. Toda la información se lee desde MySQL
-// a través de /api/catalogo; nunca se usan arreglos locales de demostración.
 
 const API_BASE = (
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
@@ -111,6 +110,21 @@ export interface MovimientoMaterial {
   motivo: string;
   usuario: string;
   fecha: string;
+  responsable?: string | null;
+  destino?: string | null;
+  docenteId?: number | null;
+  docente?: string | null;
+  estudianteId?: number | null;
+  estudiante?: string | null;
+  procedimientoId?: number | null;
+  procedimiento?: string | null;
+  hitoNumero?: number | null;
+  proveedorId?: number | null;
+  proveedor?: string | null;
+  loteId?: number | null;
+  codigoLote?: string | null;
+  costoUnitario?: number;
+  costoTotal?: number;
 }
 
 export interface MovimientoResumen {
@@ -211,11 +225,14 @@ export interface CaducidadesResponse {
 
 export interface Solicitud {
   id: number;
+  estudianteId: number | null;
   estudiante: string;
   materialId: number;
   material: string;
   procedimientoId: number | null;
   procedimiento: string | null;
+  semestreId: number | null;
+  semestre: string | null;
   cantidad: number;
   cantidadTexto: string | null;
   estado: 'pendiente' | 'aprobado' | 'entregado' | 'rechazado';
@@ -361,10 +378,29 @@ export const catalogoApi = {
   }> = {}) => request<CaducidadesResponse>(`/api/catalogo/caducidades${query(filtros as Record<string, string | number | boolean | undefined>)}`),
   movimientos: (filtros: Partial<{ materialId: number; limit: number }> = {}) =>
     request<MovimientoMaterial[]>(`/api/catalogo/movimientos${query(filtros)}`),
-  solicitudes: (estado?: EstadoSolicitud) =>
-    request<Solicitud[]>(`/api/catalogo/solicitudes${query({ estado })}`),
+  solicitudes: (filtros: EstadoSolicitud | Partial<{ estado: EstadoSolicitud; estudianteId: number; semestre: number }> = {}) => {
+    const params = typeof filtros === 'string' ? { estado: filtros } : filtros;
+    return request<Solicitud[]>(`/api/catalogo/solicitudes${query(params as Record<string, string | number | boolean | undefined>)}`);
+  },
 
-  registrarMovimiento: (datos: { materialId: number; tipo: 'ENTRADA' | 'SALIDA'; cantidad: number; motivo?: string; usuario?: string }) =>
+  registrarMovimiento: (datos: {
+    materialId: number;
+    tipo: 'ENTRADA' | 'SALIDA';
+    cantidad: number;
+    motivo?: string;
+    usuario?: string;
+    responsable?: string;
+    destino?: string;
+    docenteId?: number;
+    estudianteId?: number;
+    procedimientoId?: number;
+    hitoNumero?: number;
+    proveedorId?: number;
+    loteId?: number;
+    codigoLote?: string;
+    costoUnitario?: number;
+    costoTotal?: number;
+  }) =>
     request<{ material: Material }>('/api/catalogo/movimientos', { method: 'POST',
       body: JSON.stringify(datos),
     }),
@@ -413,6 +449,7 @@ export const catalogoApi = {
     materialId: number;
     cantidad: number;
     cantidadTexto?: string;
+    estudianteId?: number;
     estudiante?: string;
     semestreId?: number;
     procedimientoId?: number;

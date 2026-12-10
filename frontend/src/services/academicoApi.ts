@@ -14,6 +14,7 @@ export interface Curso {
   id: number;
   nombre: string;
   instructorId: number | null;
+  semestreId: number | null;
   instructor: string;
   descripcion: string;
   fechaInicio: string | null;
@@ -26,6 +27,7 @@ export interface Curso {
 export type CursoPayload = {
   nombre: string;
   instructorId: number | null;
+  semestreId?: number | null;
   instructor: string;
   descripcion: string;
   fechaInicio: string | null;
@@ -116,7 +118,8 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 export const academicoApi = {
-  cursos: () => request<Curso[]>('/api/academico/cursos'),
+  cursos: (filtros: Partial<{ semestre: number; semestreId: number }> = {}) =>
+    request<Curso[]>(`/api/academico/cursos${query(filtros)}`),
   curso: (id: number) => request<Curso>(`/api/academico/cursos/${id}`),
   crearCurso: (payload: CursoPayload) =>
     request<Curso>('/api/academico/cursos', { method: 'POST', body: JSON.stringify(payload) }),

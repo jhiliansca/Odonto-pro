@@ -217,7 +217,10 @@ const InventarioDashboard: React.FC = () => {
                         <div className="order-info">
                           <span>Cantidad: {movimiento.cantidad}</span> • <span>Fecha: {formatearFecha(movimiento.fecha)}</span>
                         </div>
-                        <div className="order-supplier">{movimiento.usuario || 'Sistema'}</div>
+                        <div className="order-supplier">
+                          {movimiento.responsable || movimiento.usuario || 'Sistema'}
+                          {movimiento.destino ? ` · ${movimiento.destino}` : ''}
+                        </div>
                       </div>
                       <div className="order-status">
                         <span className={`status-badge ${movimiento.tipo === 'ENTRADA' ? 'delivered' : 'pending'}`}>

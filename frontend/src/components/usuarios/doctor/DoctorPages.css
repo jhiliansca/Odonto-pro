@@ -231,6 +231,127 @@
   color: var(--text-secondary);
 }
 
+.doctor-select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.doctor-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+
+.doctor-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.doctor-panel h2 .material-icons {
+  color: #0284c7;
+  font-size: 1.15rem;
+}
+
+.doctor-solicitudes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.doctor-solicitud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-muted);
+}
+
+.doctor-solicitud-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.doctor-solicitud-info strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.doctor-solicitud-info span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.doctor-solicitud-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.doctor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doctor-btn .material-icons {
+  font-size: 0.95rem;
+}
+
+.doctor-btn.aprobar {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.doctor-btn.rechazar {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.doctor-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.doctor-semestre-group {
+  margin-bottom: 1.75rem;
+}
+
+.doctor-semestre-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.doctor-semestre-title .material-icons {
+  color: #0284c7;
+}
+
 @media (max-width: 768px) {
   .doctor-grid {
     grid-template-columns: 1fr;

@@ -247,6 +247,7 @@ const DoctorHistorial: React.FC = () => {
                 <p><strong>Tratamiento:</strong> {detalle.tratamiento}</p>
                 <p><strong>Doctor:</strong> {detalle.doctor || 'Sin doctor registrado'}</p>
                 <p><strong>Notas:</strong> {detalle.notas || 'Sin notas registradas'}</p>
+                <p><strong>Procedimientos:</strong> {procedimientosLista(detalle.procedimientos).join(', ') || 'Sin procedimientos registrados'}</p>
               </div>
             </div>
           </div>

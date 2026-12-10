@@ -65,7 +65,8 @@ const AcercaDe: React.FC = () => {
               Bienvenidos a la Clínica Odontológica Unifranz, tu clínica odontológica de
               confianza en Cochabamba, Bolivia. Con años de experiencia en el cuidado y
               tratamiento dental, nuestro equipo está comprometido con la salud bucal y el
-              bienestar de toda tu familia.
+              bienestar de toda tu familia. Nuestra atención se apoya en <strong>OdontoPro</strong>,
+              el sistema integral de gestión de la clínica.
             </p>
             <p>
               Ofrecemos una amplia gama de servicios odontológicos, incluyendo limpiezas

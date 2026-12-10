@@ -1,9 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { clearStoredUser } from '../../services/authApi';
-import type { UIRole } from '../../services/authApi';
+import { actualizarUser, clearStoredUser, getStoredUser } from '../../services/authApi';
+import type { PerfilUserPayload, UIRole } from '../../services/authApi';
 import { roleMeta } from './roleConfig';
 import './Sidebar.css';
+
+type ProfileTab = 'perfil' | 'config';
+type ProfileFeedback = { tipo: 'ok' | 'error'; texto: string };
+const EMPTY_FORM = { nombre: '', apellido: '', email: '', telefono: '', password: '' };
 
 type UserType = UIRole;
 
@@ -185,6 +189,64 @@ const Sidebar: React.FC<SidebarProps> = ({
   const isActive = (path: string) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
 
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTab>('perfil');
+  const [editOpen, setEditOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<ProfileFeedback | null>(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const storedUser = getStoredUser();
+
+  const abrirEdicion = () => {
+    if (storedUser) {
+      setForm({
+        nombre: storedUser.nombre || '',
+        apellido: storedUser.apellido || '',
+        email: storedUser.email || '',
+        telefono: storedUser.telefono || '',
+        password: '',
+      });
+    }
+    setFeedback(null);
+    setProfileOpen(false);
+    setEditOpen(true);
+  };
+
+  const onFormChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const guardarPerfil = async () => {
+    if (!storedUser) return;
+    if (!form.nombre.trim() || !form.email.trim()) {
+      setFeedback({ tipo: 'error', texto: 'Nombre y correo son obligatorios.' });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const payload: PerfilUserPayload = {
+        nombre: form.nombre.trim(),
+        apellido: form.apellido.trim(),
+        email: form.email.trim(),
+        telefono: form.telefono.trim(),
+      };
+      if (form.password.trim()) payload.password = form.password;
+      const actualizado = await actualizarUser(storedUser.id, payload);
+      localStorage.setItem('odontopro_user', JSON.stringify({ ...storedUser, ...actualizado }));
+      setFeedback({ tipo: 'ok', texto: 'Perfil actualizado correctamente.' });
+      window.setTimeout(() => window.location.reload(), 700);
+    } catch (error) {
+      setFeedback({
+        tipo: 'error',
+        texto: error instanceof Error ? error.message : 'No se pudo actualizar el perfil.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   useEffect(() => {
     onClose();
   }, [location.pathname, onClose]);
@@ -208,7 +270,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <img src="/logoclinica.jpg" alt="Logo Clínica Unifranz" />
           <div className="sidebar-brand-text">
             <span className="sidebar-brand-name">Clínica Unifranz</span>
-            <span className="sidebar-brand-sub">Portal de Gestión</span>
+            <span className="sidebar-brand-sub">OdontoPro · Gestión Clínica</span>
           </div>
           <button
             type="button"
@@ -218,23 +280,6 @@ const Sidebar: React.FC<SidebarProps> = ({
           >
             <span className="material-icons">close</span>
           </button>
-        </div>
-
-        <div className="user-profile">
-          <div className="user-image">
-            {userImage ? (
-              <img src={userImage} alt={userName} />
-            ) : (
-              <div className="user-avatar">{userName.charAt(0).toUpperCase()}</div>
-            )}
-          </div>
-          <div className="user-info">
-            <h3 title={userName}>{userName}</h3>
-            <p className="user-role" title={meta.label}>
-              <span className="material-icons">{meta.icon}</span>
-              <span className="user-role-label">{meta.label}</span>
-            </p>
-          </div>
         </div>
 
         <nav className="sidebar-nav">
@@ -271,19 +316,150 @@ const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         <div className="sidebar-footer">
-          <button
-            type="button"
-            className="logout-button"
-            onClick={() => {
-              clearStoredUser();
-              navigate('/login', { replace: true });
-            }}
-          >
-            <span className="material-icons">logout</span>
-            <span className="logout-label">Cerrar Sesión</span>
-          </button>
+          <div className="sidebar-profile-area">
+            {profileOpen && (
+              <div className="profile-popover" role="dialog" aria-label="Perfil de usuario">
+                <div className="profile-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={profileTab === 'perfil'}
+                    className={`profile-tab${profileTab === 'perfil' ? ' active' : ''}`}
+                    onClick={() => setProfileTab('perfil')}
+                  >
+                    <span className="material-icons">person</span>Perfil
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={profileTab === 'config'}
+                    className={`profile-tab${profileTab === 'config' ? ' active' : ''}`}
+                    onClick={() => setProfileTab('config')}
+                  >
+                    <span className="material-icons">settings</span>Configuración
+                  </button>
+                </div>
+
+                {profileTab === 'perfil' ? (
+                  <div className="profile-tab-body">
+                    <div className="profile-line">
+                      <span className="material-icons">mail</span>
+                      <span title={storedUser?.email || undefined}>{storedUser?.email || 'Sin correo'}</span>
+                    </div>
+                    <div className="profile-line">
+                      <span className="material-icons">{meta.icon}</span>
+                      <span>{meta.label}</span>
+                    </div>
+                    <button type="button" className="profile-action" onClick={abrirEdicion}>
+                      <span className="material-icons">edit</span>Editar perfil
+                    </button>
+                  </div>
+                ) : (
+                  <div className="profile-tab-body">
+                    {userType === 'administrador' ? (
+                      <button
+                        type="button"
+                        className="profile-action"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          navigate('/admin/configuracion');
+                        }}
+                      >
+                        <span className="material-icons">settings</span>Configuración del sistema
+                      </button>
+                    ) : (
+                      <p className="profile-hint">
+                        La configuración general la gestiona el administrador de OdontoPro.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="profile-action danger"
+                      onClick={() => {
+                        clearStoredUser();
+                        navigate('/login', { replace: true });
+                      }}
+                    >
+                      <span className="material-icons">logout</span>Cerrar sesión
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className={`user-profile${profileOpen ? ' is-open' : ''}`}
+              onClick={() => setProfileOpen((open) => !open)}
+              aria-expanded={profileOpen}
+              aria-haspopup="dialog"
+            >
+              <div className="user-image">
+                {userImage ? (
+                  <img src={userImage} alt={userName} />
+                ) : (
+                  <div className="user-avatar">{userName.charAt(0).toUpperCase()}</div>
+                )}
+              </div>
+              <div className="user-info">
+                <h3 title={userName}>{userName}</h3>
+                <p className="user-role" title={meta.label}>
+                  <span className="material-icons">{meta.icon}</span>
+                  <span className="user-role-label">{meta.label}</span>
+                </p>
+              </div>
+              <span className="profile-chevron" aria-hidden="true">
+                <span className="material-icons">expand_less</span>
+              </span>
+            </button>
+          </div>
         </div>
       </aside>
+
+      {editOpen && storedUser && (
+        <div className="profile-modal-overlay" onClick={() => setEditOpen(false)}>
+          <div
+            className="profile-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Editar perfil"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="profile-modal-header">
+              <h3>Editar perfil</h3>
+              <button type="button" className="profile-modal-close" onClick={() => setEditOpen(false)} aria-label="Cerrar">
+                <span className="material-icons">close</span>
+              </button>
+            </div>
+            <div className="profile-modal-body">
+              {feedback && <div className={`profile-feedback ${feedback.tipo}`}>{feedback.texto}</div>}
+              <div className="profile-form-row">
+                <label>Nombre
+                  <input name="nombre" value={form.nombre} onChange={onFormChange} />
+                </label>
+                <label>Apellido
+                  <input name="apellido" value={form.apellido} onChange={onFormChange} />
+                </label>
+              </div>
+              <label>Correo electrónico
+                <input name="email" type="email" value={form.email} onChange={onFormChange} />
+              </label>
+              <label>Teléfono
+                <input name="telefono" value={form.telefono} onChange={onFormChange} />
+              </label>
+              <label>Nueva contraseña (opcional)
+                <input name="password" type="password" value={form.password} onChange={onFormChange} placeholder="Déjalo vacío para no cambiarla" />
+              </label>
+            </div>
+            <div className="profile-modal-footer">
+              <button type="button" className="profile-btn ghost" onClick={() => setEditOpen(false)}>Cancelar</button>
+              <button type="button" className="profile-btn primary" onClick={() => void guardarPerfil()} disabled={saving}>
+                {saving ? 'Guardando...' : 'Guardar cambios'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div
         className={`sidebar-overlay${isOpen ? ' is-visible' : ''}`}
