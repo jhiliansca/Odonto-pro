@@ -19,7 +19,7 @@ La fuente real del catálogo está en `backend/seed/data/Insumos Clínica Odonto
 
 - Node.js 18+
 - MySQL 8+ en `localhost:3306`
-- Usuario MySQL `root` con contraseña `3333` (configurable en `backend/.env`)
+- Usuario MySQL `tuuser` con contraseña `tucontraseña lol` (configurable en `backend/.env`)
 
 ## Instalación y arranque
 
