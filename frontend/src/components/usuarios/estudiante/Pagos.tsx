@@ -32,6 +32,7 @@ const EstudiantePagos: React.FC = () => {
   const [error, setError] = useState('');
   const [tab, setTab] = useState<TabEstado>('todos');
   const [busqueda, setBusqueda] = useState('');
+  const [detalle, setDetalle] = useState<Pago | null>(null);
 
   const cargarPagos = useCallback(async () => {
     if (!usuario) {
@@ -138,6 +139,7 @@ const EstudiantePagos: React.FC = () => {
                         <th>Estado</th>
                         <th>Fecha</th>
                         <th>Comprobante</th>
+                        <th aria-label="Acciones" />
                       </tr>
                     </thead>
                     <tbody>
@@ -153,6 +155,11 @@ const EstudiantePagos: React.FC = () => {
                           </td>
                           <td className="pagos-texto">{pago.fecha || '—'}</td>
                           <td className="pagos-texto">{pago.comprobante || <span className="pagos-sin-datos">Sin comprobante</span>}</td>
+                          <td>
+                            <button type="button" className="view-all-button" onClick={() => setDetalle(pago)}>
+                              Ver
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -160,6 +167,63 @@ const EstudiantePagos: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {detalle && (
+              <div className="modal-overlay" onClick={() => setDetalle(null)}>
+                <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="pago-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+                  <div className="modal-header">
+                    <div>
+                      <h2 id="pago-detalle-titulo">Detalle del pago</h2>
+                      <p className="pagos-sin-datos">Pago #{detalle.id}{detalle.solicitudId ? ` · Solicitud #${detalle.solicitudId}` : ''}</p>
+                    </div>
+                    <button type="button" className="close-button" onClick={() => setDetalle(null)} aria-label="Cerrar detalle">
+                      <span className="material-icons">close</span>
+                    </button>
+                  </div>
+                  <div className="modal-body">
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Procedimiento</label>
+                        <strong>{detalle.procedimiento || 'Sin procedimiento'}</strong>
+                      </div>
+                      <div className="form-group">
+                        <label>Asignatura</label>
+                        <strong>{detalle.asignatura || 'Sin asignatura'}</strong>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Monto</label>
+                        <strong>{formatBs(Number(detalle.monto) || 0, 2)}</strong>
+                      </div>
+                      <div className="form-group">
+                        <label>Estado</label>
+                        <span className={`status-badge ${detalle.estado}`}>{etiquetasEstado[detalle.estado] || detalle.estado}</span>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Fecha</label>
+                        <strong>{detalle.fecha || 'Sin fecha registrada'}</strong>
+                      </div>
+                      <div className="form-group">
+                        <label>Comprobante</label>
+                        <strong>{detalle.comprobante || 'Sin comprobante'}</strong>
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label>Estudiante</label>
+                      <strong>{detalle.estudiante || 'Sin estudiante registrado'}</strong>
+                    </div>
+                  </div>
+                  <div className="modal-footer">
+                    <button type="button" className="cancel-button" onClick={() => setDetalle(null)}>
+                      Cerrar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

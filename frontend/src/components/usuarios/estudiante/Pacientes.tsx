@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../DashboardLayout';
 import { clinicaApi } from '../../../services/clinicaApi';
-import type { ClinicaResumen, Historial, Paciente, Tratamiento } from '../../../services/clinicaApi';
+import type { Historial, Paciente, Tratamiento } from '../../../services/clinicaApi';
 import { getStoredUser } from '../../../services/authApi';
 import type { AuthUser } from '../../../services/authApi';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/StateViews';
@@ -29,13 +29,13 @@ const Pacientes: React.FC = () => {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [tratamientos, setTratamientos] = useState<Tratamiento[]>([]);
   const [historial, setHistorial] = useState<Historial[]>([]);
-  const [resumen, setResumen] = useState<ClinicaResumen | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<'todos' | Paciente['estado']>('todos');
   const [showModal, setShowModal] = useState(false);
+  const [detalle, setDetalle] = useState<Paciente | null>(null);
   const [nuevoPaciente, setNuevoPaciente] = useState({
     nombre: '',
     edad: '',
@@ -52,18 +52,15 @@ const Pacientes: React.FC = () => {
     setCargando(true);
     setError('');
     try {
-      const [pacientesData, tratamientosData, historialData, resumenData] = await Promise.all([
-        clinicaApi.pacientes(),
-        clinicaApi.tratamientos(),
-        clinicaApi.historial(),
-        clinicaApi.resumen(),
+      const [pacientesData, tratamientosData, historialData] = await Promise.all([
+        clinicaApi.pacientes({ estudianteId: user.id }),
+        clinicaApi.tratamientos({ estudianteId: user.id }),
+        clinicaApi.historial({ estudianteId: user.id }),
       ]);
-      const misPacientes = pacientesData.filter(paciente => paciente.estudiante_id === user.id);
-      const ids = new Set(misPacientes.map(paciente => paciente.id));
-      setPacientes(misPacientes);
-      setTratamientos(tratamientosData.filter(tratamiento => tratamiento.estudiante_id === user.id));
+      const ids = new Set(pacientesData.map(paciente => paciente.id));
+      setPacientes(pacientesData);
+      setTratamientos(tratamientosData);
       setHistorial(historialData.filter(registro => ids.has(registro.paciente_id)));
-      setResumen(resumenData);
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -92,6 +89,20 @@ const Pacientes: React.FC = () => {
       });
     return mapa;
   }, [historial]);
+
+  const detalleTratamientos = useMemo(
+    () => (detalle ? tratamientos.filter((tratamiento) => tratamiento.paciente_id === detalle.id) : []),
+    [detalle, tratamientos],
+  );
+
+  const detalleHistorial = useMemo(
+    () => (detalle
+      ? historial
+        .filter((registro) => registro.paciente_id === detalle.id)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+      : []),
+    [detalle, historial],
+  );
 
   const filteredPacientes = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -164,7 +175,7 @@ const Pacientes: React.FC = () => {
           </button>
         </div>
 
-        {resumen && <div className="date-display">{resumen.pacientes} pacientes registrados en la clínica</div>}
+        <div className="date-display">{pacientes.length} pacientes asignados a tu cuenta</div>
 
         {error && <ErrorState message={error} onRetry={() => void cargarDatos()} />}
 
@@ -216,12 +227,108 @@ const Pacientes: React.FC = () => {
                   </div>
                   <div className="paciente-status">
                     <span className={`status-badge ${paciente.estado}`}>{ETIQUETAS_ESTADO[paciente.estado]}</span>
+                    <button className="view-all-button" onClick={() => setDetalle(paciente)}>Ver</button>
                   </div>
                 </div>
               );
             })
           )}
         </div>
+
+        {detalle && (
+          <div className="modal-overlay" onClick={() => setDetalle(null)}>
+            <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="paciente-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <h2 id="paciente-detalle-titulo">{detalle.nombre}</h2>
+                  <p className="date-display">Paciente registrado el {formatearFecha(detalle.created_at)}</p>
+                </div>
+                <button className="close-button" onClick={() => setDetalle(null)} aria-label="Cerrar detalle">
+                  <span className="material-icons">close</span>
+                </button>
+              </div>
+              <div className="modal-body">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Edad</label>
+                    <strong>{detalle.edad === null ? 'Sin registrar' : `${detalle.edad} años`}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`status-badge ${detalle.estado}`}>{ETIQUETAS_ESTADO[detalle.estado]}</span>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Teléfono</label>
+                    <strong>{detalle.telefono || 'Sin registrar'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Correo electrónico</label>
+                    <strong>{detalle.email || 'Sin registrar'}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Doctor asignado</label>
+                    <strong>{detalle.doctor || 'Sin doctor asignado'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estudiante</label>
+                    <strong>{detalle.estudiante || 'Sin estudiante registrado'}</strong>
+                  </div>
+                </div>
+
+                <div className="section-heading">Tratamientos</div>
+                {detalleTratamientos.length === 0 ? (
+                  <p className="paciente-fecha">Sin tratamientos registrados.</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Diagnóstico</th>
+                          <th>Sesiones</th>
+                          <th>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {detalleTratamientos.map((tratamiento) => (
+                          <tr key={tratamiento.id}>
+                            <td>{tratamiento.diagnostico}</td>
+                            <td>{tratamiento.sesiones_realizadas}/{tratamiento.sesiones}</td>
+                            <td><span className={`status-badge ${tratamiento.estado}`}>{tratamiento.estado}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                <div className="section-heading">Historial reciente</div>
+                {detalleHistorial.length === 0 ? (
+                  <p className="paciente-fecha">Sin registros clínicos.</p>
+                ) : (
+                  <ul className="ext-list">
+                    {detalleHistorial.slice(0, 5).map((registro) => (
+                      <li key={registro.id} className="ext-list-item">
+                        <span className="ext-list-icon"><span className="material-icons">description</span></span>
+                        <div className="ext-list-body">
+                          <strong>{registro.tratamiento}</strong>
+                          <span>{formatearFecha(registro.fecha)} · {registro.diagnostico}</span>
+                          <span>{registro.doctor || 'Sin doctor registrado'}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="modal-footer">
+                <button className="cancel-button" onClick={() => setDetalle(null)}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {showModal && (
           <div className="modal-overlay">

@@ -10,6 +10,18 @@ import { useCurrentUserName } from '../../../hooks/useCurrentUser';
 
 const PALETA = ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#ec4899', '#64748b'];
 function diaCorto(iso: string) { const [, m, d] = iso.slice(0, 10).split('-'); return m && d ? `${d}/${m}` : iso; }
+function contextoMovimiento(m: MovimientoMaterial): string {
+  return [
+    m.responsable,
+    m.destino,
+    m.procedimiento,
+    m.proveedor,
+    m.codigoLote,
+    m.hitoNumero != null ? `Hito ${m.hitoNumero}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 const Analitica: React.FC = () => {
   const navigate = useNavigate();
@@ -206,12 +218,15 @@ const Analitica: React.FC = () => {
           <div className="dashboard-panel">
             <div className="panel-header"><div><h2>Actividad reciente</h2><p className="analitica-panel-sub">Últimos movimientos de inventario. Ayuda a auditar quién movió qué, cuándo y por qué motivo.</p></div></div>
             <ul className="analitica-actividad">
-              {movsPeriodo.slice(0,8).map(m => (
-                <li key={m.id}><span className={`analitica-actividad-icono ${m.tipo.toLowerCase()}`}><span className="material-icons">{m.tipo==='ENTRADA'?'south_west':'north_east'}</span></span>
-                  <div className="analitica-actividad-detalle"><strong>{m.material}</strong><span>{m.motivo} · {m.usuario || 'Sistema'}</span></div>
-                  <div className="analitica-actividad-cantidad"><span className={m.tipo==='ENTRADA'?'entrada':'salida'}>{m.tipo==='ENTRADA'?'+':'-'}{formatNumero(m.cantidad)}</span><small>{diaCorto(m.fecha)}</small></div>
-                </li>
-              ))}
+              {movsPeriodo.slice(0,8).map(m => {
+                const contexto = contextoMovimiento(m);
+                return (
+                  <li key={m.id}><span className={`analitica-actividad-icono ${m.tipo.toLowerCase()}`}><span className="material-icons">{m.tipo==='ENTRADA'?'south_west':'north_east'}</span></span>
+                    <div className="analitica-actividad-detalle"><strong>{m.material}</strong><span>{m.motivo} · {m.usuario || 'Sistema'}</span>{contexto && <span className="analitica-actividad-contexto">{contexto}</span>}</div>
+                    <div className="analitica-actividad-cantidad"><span className={m.tipo==='ENTRADA'?'entrada':'salida'}>{m.tipo==='ENTRADA'?'+':'-'}{formatNumero(m.cantidad)}</span><small>{diaCorto(m.fecha)}</small></div>
+                  </li>
+                );
+              })}
               {!movsPeriodo.length && <li className="analitica-vacio">Sin movimientos recientes.</li>}
             </ul>
           </div>
@@ -221,7 +236,7 @@ const Analitica: React.FC = () => {
           <div className="dashboard-panel">
             <div className="panel-header"><div><h2>Alertas de stock detalladas</h2><p className="analitica-panel-sub">Proveedor, cobertura, último movimiento y acción recomendada calculados desde la base de datos.</p></div><span className="analitica-badge danger">{alertasDetalladas?.resumen.total ?? 0}</span></div>
             <div className="analitica-tabla-wrapper"><table className="analitica-tabla"><thead><tr><th>Insumo</th><th>Severidad</th><th>Cobertura</th><th>Proveedor</th><th>Acción</th></tr></thead><tbody>
-              {(alertasDetalladas?.alertas ?? []).slice(0,8).map(a => <tr key={`detalle-${a.id}`}><td><strong>{a.producto}</strong><small>Faltan {formatNumero(a.faltante)} {a.unidad}</small></td><td><span className={`analitica-chip ${a.severidad === 'critico' ? 'danger' : 'warning'}`}>{a.severidad}</span></td><td>{a.diasCobertura === null ? '—' : `${formatNumero(a.diasCobertura,1)} días`}</td><td>{a.proveedor || '—'}</td><td className="analitica-accion-tabla">{a.accion}</td></tr>)}
+              {(alertasDetalladas?.alertas ?? []).slice(0,8).map(a => <tr key={`detalle-${a.id}`}><td><strong>{a.producto}</strong><small>Faltan {formatNumero(a.faltante)} {a.unidad}</small></td><td><span className={`analitica-chip ${a.severidad === 'critico' ? 'danger' : 'warning'}`}>{a.severidad}</span></td><td>{a.diasCobertura === null ? '—' : `${formatNumero(Math.ceil(a.diasCobertura))} días`}</td><td>{a.proveedor || '—'}</td><td className="analitica-accion-tabla">{a.accion}</td></tr>)}
               {!alertasDetalladas?.alertas?.length && <tr><td colSpan={5} className="analitica-vacio">Sin alertas detalladas.</td></tr>}
             </tbody></table></div>
           </div>

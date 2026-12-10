@@ -163,7 +163,7 @@ const InventarioAlertas: React.FC = () => {
                       <div className="alerta-kpi"><small>Stock actual</small><strong>{alerta.stock}</strong></div>
                       <div className="alerta-kpi"><small>Stock mínimo</small><strong>{alerta.stockMinimo}</strong></div>
                       <div className="alerta-kpi"><small>Faltante</small><strong style={{color}}>{alerta.faltante}</strong></div>
-                      <div className="alerta-kpi"><small>Cobertura</small><strong>{alerta.diasCobertura === null ? '—' : `${alerta.diasCobertura} días`}</strong></div>
+                      <div className="alerta-kpi"><small>Cobertura</small><strong>{alerta.diasCobertura === null ? '—' : `${Math.ceil(alerta.diasCobertura)} días`}</strong></div>
                       <div className="alerta-kpi"><small>Consumo 30d</small><strong>{alerta.consumo30}</strong></div>
                       <div className="alerta-kpi"><small>Entradas 30d</small><strong>{alerta.entradas30}</strong></div>
                       <div className="alerta-kpi"><small>Promedio diario</small><strong>{alerta.promedioDiario}</strong></div>

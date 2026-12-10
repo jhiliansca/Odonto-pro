@@ -28,6 +28,7 @@ export interface AuthUser {
   turno: string | null;
   empresa: string | null;
   proveedorId: number | null;
+  codigo: string | null;
   estado: 'activo' | 'inactivo';
   observaciones: string | null;
   fechaRegistro: string;

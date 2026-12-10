@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import DashboardLayout from '../DashboardLayout';
 import { academicoApi } from '../../../services/academicoApi';
 import type { Curso } from '../../../services/academicoApi';
-import { useCurrentUserName } from '../../../hooks/useCurrentUser';
+import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/StateViews';
 import './Cursos.css';
 
@@ -51,7 +51,9 @@ function porcentaje(valor: number): number {
 }
 
 const Cursos: FC = () => {
-  const userName = useCurrentUserName('Estudiante');
+  const user = useCurrentUser();
+  const userName = user?.nombreCompleto || 'Estudiante';
+  const semestreNumero = Number(String(user?.semestre ?? '').replace(/\D/g, ''));
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -67,13 +69,13 @@ const Cursos: FC = () => {
     setCargando(true);
     setError('');
     try {
-      setCursos(await academicoApi.cursos());
+      setCursos(await academicoApi.cursos(semestreNumero ? { semestre: semestreNumero } : {}));
     } catch (e) {
       setError(mensajeError(e));
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [semestreNumero]);
 
   useEffect(() => {
     void cargarCursos();

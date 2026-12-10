@@ -56,6 +56,13 @@ function mesDelAnio(fecha: string): string {
   return mes >= 1 && mes <= 12 ? MESES_CORTOS[mes - 1] : '';
 }
 
+function formatearFechaCompleta(fecha: string): string {
+  const valor = new Date(`${soloFecha(fecha)}T00:00:00`);
+  return Number.isNaN(valor.getTime())
+    ? fecha
+    : valor.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 const Citas: React.FC = () => {
   const [user] = useState<AuthUser | null>(() => getStoredUser());
   const userName = user?.nombreCompleto || 'Estudiante';
@@ -67,6 +74,7 @@ const Citas: React.FC = () => {
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [detalle, setDetalle] = useState<Cita | null>(null);
   const [accion, setAccion] = useState<AccionEstado | null>(null);
   const [mesVisible, setMesVisible] = useState(() => {
     const ahora = new Date();
@@ -90,12 +98,12 @@ const Citas: React.FC = () => {
     setError('');
     try {
       const [citasData, pacientesData, doctoresData] = await Promise.all([
-        clinicaApi.citas(),
-        clinicaApi.pacientes(),
+        clinicaApi.citas({ estudianteId: user.id }),
+        clinicaApi.pacientes({ estudianteId: user.id }),
         clinicaApi.doctores(),
       ]);
-      setCitas(citasData.filter(cita => cita.estudiante_id === user.id));
-      setPacientes(pacientesData.filter(paciente => paciente.estudiante_id === user.id));
+      setCitas(citasData);
+      setPacientes(pacientesData);
       setDoctores(doctoresData);
     } catch (e) {
       setError(mensajeError(e));
@@ -303,6 +311,9 @@ const Citas: React.FC = () => {
                   <span className={`status-badge ${cita.estado}`}>{ETIQUETAS_ESTADO[cita.estado]}</span>
                 </div>
                 <div className="cita-acciones">
+                  <button className="icon-button" aria-label="Ver detalle de la cita" onClick={() => setDetalle(cita)}>
+                    <span className="material-icons">visibility</span>
+                  </button>
                   {cita.estado === 'pendiente' && (
                     <button className="icon-button" aria-label="Confirmar cita" onClick={() => setAccion({ id: cita.id, estado: 'confirmada' })}>
                       <span className="material-icons">check</span>
@@ -323,6 +334,65 @@ const Citas: React.FC = () => {
             ))
           )}
         </div>
+
+        {detalle && (
+          <div className="modal-overlay" onClick={() => setDetalle(null)}>
+            <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="cita-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <h2 id="cita-detalle-titulo">Detalle de la cita</h2>
+                  <p className="date-display">{formatearFechaCompleta(detalle.fecha)} · {detalle.hora.slice(0, 5)}</p>
+                </div>
+                <button className="close-button" onClick={() => setDetalle(null)} aria-label="Cerrar detalle">
+                  <span className="material-icons">close</span>
+                </button>
+              </div>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Paciente</label>
+                  <strong>{detalle.paciente || 'Sin nombre registrado'}</strong>
+                </div>
+                <div className="form-group">
+                  <label>Tratamiento</label>
+                  <strong>{detalle.tratamiento}</strong>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Fecha</label>
+                    <strong>{formatearFechaCompleta(detalle.fecha)}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Hora</label>
+                    <strong>{detalle.hora.slice(0, 5)}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Docente</label>
+                    <strong>{detalle.doctor || 'Sin doctor asignado'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Teléfono</label>
+                    <strong>{detalle.telefono || 'Sin teléfono registrado'}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Estudiante</label>
+                    <strong>{detalle.estudiante || 'Sin estudiante registrado'}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`status-badge ${detalle.estado}`}>{ETIQUETAS_ESTADO[detalle.estado]}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="cancel-button" onClick={() => setDetalle(null)}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {showModal && (
           <div className="modal-overlay">

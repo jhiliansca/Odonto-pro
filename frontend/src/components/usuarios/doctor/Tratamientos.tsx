@@ -67,6 +67,7 @@ const DoctorTratamientos: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<TabTratamiento>('todos');
   const [showModal, setShowModal] = useState(false);
+  const [detalle, setDetalle] = useState<Tratamiento | null>(null);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [form, setForm] = useState<FormTratamiento>(FORM_VACIO);
   const [tratamientoAEliminar, setTratamientoAEliminar] = useState<Tratamiento | null>(null);
@@ -117,6 +118,10 @@ const DoctorTratamientos: React.FC = () => {
   };
 
   const handleVer = (tratamiento: Tratamiento) => {
+    setDetalle(tratamiento);
+  };
+
+  const handleEditar = (tratamiento: Tratamiento) => {
     setEditandoId(tratamiento.id);
     setForm({
       pacienteId: String(tratamiento.paciente_id),
@@ -267,7 +272,7 @@ const DoctorTratamientos: React.FC = () => {
                   <span className="material-icons">visibility</span>
                   <span>Ver</span>
                 </button>
-                <button className="quick-action-btn small" onClick={() => handleVer(tratamiento)}>
+                <button className="quick-action-btn small" onClick={() => handleEditar(tratamiento)}>
                   <span className="material-icons">edit</span>
                   <span>Editar</span>
                 </button>
@@ -275,6 +280,77 @@ const DoctorTratamientos: React.FC = () => {
             </div>
           ))}
         </div>
+
+        {detalle && (
+          <div className="modal-overlay" onClick={() => setDetalle(null)}>
+            <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="doctor-tratamiento-detalle-titulo" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-header">
+                <div>
+                  <h2 id="doctor-tratamiento-detalle-titulo">Detalle del tratamiento</h2>
+                  <p className="doctor-email">{detalle.paciente || `Paciente #${detalle.paciente_id}`}</p>
+                </div>
+                <button className="close-button" onClick={() => setDetalle(null)} aria-label="Cerrar detalle">
+                  <span className="material-icons">close</span>
+                </button>
+              </div>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Diagnóstico</label>
+                  <strong>{detalle.diagnostico}</strong>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Estado</label>
+                    <span className={`status-badge ${detalle.estado}`}>{etiquetaEstado(detalle.estado)}</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Costo</label>
+                    <strong>{formatBs(detalle.costo)}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Fecha de inicio</label>
+                    <strong>{fechaLegible(detalle.fecha_inicio)}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Fecha estimada</label>
+                    <strong>{fechaLegible(detalle.fecha_estimada)}</strong>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Sesiones realizadas</label>
+                    <strong>{detalle.sesiones_realizadas} de {detalle.sesiones}</strong>
+                  </div>
+                  <div className="form-group">
+                    <label>Doctor</label>
+                    <strong>{detalle.doctor || 'Sin doctor registrado'}</strong>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Progreso del tratamiento</label>
+                  <div className="acad-progress">
+                    <div
+                      className="acad-progress-track"
+                      role="progressbar"
+                      aria-label="Progreso del tratamiento"
+                      aria-valuenow={detalle.sesiones > 0 ? Math.round((detalle.sesiones_realizadas / detalle.sesiones) * 100) : 0}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <span style={{ width: `${detalle.sesiones > 0 ? Math.min(100, Math.round((detalle.sesiones_realizadas / detalle.sesiones) * 100)) : 0}%` }} />
+                    </div>
+                    <strong>{detalle.sesiones > 0 ? Math.round((detalle.sesiones_realizadas / detalle.sesiones) * 100) : 0}%</strong>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="cancel-button" onClick={() => setDetalle(null)}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {showModal && (
           <div className="modal-overlay">

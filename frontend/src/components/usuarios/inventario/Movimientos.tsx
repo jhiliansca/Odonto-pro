@@ -5,6 +5,7 @@ import './Movimientos.css';
 import { catalogoApi } from '../../../services/catalogoApi';
 import type { Material, MovimientoMaterial } from '../../../services/catalogoApi';
 import { useCurrentUserName } from '../../../hooks/useCurrentUser';
+import { formatBs } from '../../../utils/formato';
 
 type FiltroTipo = 'todos' | 'ENTRADA' | 'SALIDA';
 
@@ -45,11 +46,14 @@ const InventarioMovimientos: React.FC = () => {
   const [guardando, setGuardando] = useState(false);
   const [formSuccess, setFormSuccess] = useState('');
   const [formError, setFormError] = useState('');
+  const [expandidoId, setExpandidoId] = useState<number | null>(null);
   const [nuevo, setNuevo] = useState({
     materialId: 0,
     tipo: 'ENTRADA' as 'ENTRADA' | 'SALIDA',
     cantidad: 1,
     motivo: '',
+    responsable: '',
+    destino: '',
   });
 
   const cargar = useCallback(async () => {
@@ -87,7 +91,12 @@ const InventarioMovimientos: React.FC = () => {
       const matchesSearch = !term ||
         movimiento.material.toLowerCase().includes(term) ||
         (movimiento.motivo || '').toLowerCase().includes(term) ||
-        (movimiento.usuario || '').toLowerCase().includes(term);
+        (movimiento.usuario || '').toLowerCase().includes(term) ||
+        (movimiento.responsable || '').toLowerCase().includes(term) ||
+        (movimiento.destino || '').toLowerCase().includes(term) ||
+        (movimiento.proveedor || '').toLowerCase().includes(term) ||
+        (movimiento.procedimiento || '').toLowerCase().includes(term) ||
+        (movimiento.codigoLote || '').toLowerCase().includes(term);
       return matchesTab && matchesSearch;
     });
   }, [movimientos, activeTab, searchTerm]);
@@ -117,7 +126,14 @@ const InventarioMovimientos: React.FC = () => {
   ];
 
   const abrirModal = () => {
-    setNuevo({ materialId: materiales[0]?.id || 0, tipo: 'ENTRADA', cantidad: 1, motivo: '' });
+    setNuevo({
+      materialId: materiales[0]?.id || 0,
+      tipo: 'ENTRADA',
+      cantidad: 1,
+      motivo: '',
+      responsable: userName,
+      destino: 'Almacén central',
+    });
     setFormSuccess('');
     setFormError('');
     setShowModal(true);
@@ -128,6 +144,9 @@ const InventarioMovimientos: React.FC = () => {
     setNuevo(prev => ({
       ...prev,
       [name]: name === 'materialId' || name === 'cantidad' ? Number(value) : value,
+      ...(name === 'tipo'
+        ? { destino: value === 'ENTRADA' ? 'Almacén central' : 'Clínica Odontológica' }
+        : {}),
     }));
   };
 
@@ -146,6 +165,9 @@ const InventarioMovimientos: React.FC = () => {
         tipo: nuevo.tipo,
         cantidad: nuevo.cantidad,
         motivo: nuevo.motivo.trim() || undefined,
+        usuario: userName,
+        responsable: nuevo.responsable.trim() || userName,
+        destino: nuevo.destino.trim() || undefined,
       });
       setFormSuccess('Movimiento registrado correctamente. El stock se actualizó en la base de datos.');
       await cargar();
@@ -258,8 +280,10 @@ const InventarioMovimientos: React.FC = () => {
                     <th className="col-tipo">Tipo</th>
                     <th className="num">Cantidad</th>
                     <th>Motivo</th>
-                    <th>Usuario</th>
+                    <th>Responsable</th>
+                    <th className="num">Valor</th>
                     <th>Fecha</th>
+                    <th className="col-expandir" aria-label="Detalle" />
                   </tr>
                 </thead>
                 <tbody>
@@ -267,34 +291,95 @@ const InventarioMovimientos: React.FC = () => {
                     const esEntrada = movimiento.tipo === 'ENTRADA';
                     const tipoClase = movimiento.tipo.toLowerCase();
                     const fechaHora = partesFecha(movimiento.fecha);
+                    const expandido = expandidoId === movimiento.id;
+                    const detalle = [
+                      { etiqueta: 'Destino', valor: movimiento.destino },
+                      { etiqueta: 'Proveedor', valor: movimiento.proveedor },
+                      {
+                        etiqueta: 'Lote',
+                        valor: movimiento.codigoLote || (movimiento.loteId ? `#${movimiento.loteId}` : null),
+                      },
+                      { etiqueta: 'Procedimiento', valor: movimiento.procedimiento },
+                      { etiqueta: 'Docente', valor: movimiento.docente },
+                      { etiqueta: 'Estudiante', valor: movimiento.estudiante },
+                      {
+                        etiqueta: 'Hito',
+                        valor: movimiento.hitoNumero != null ? `Hito ${movimiento.hitoNumero}` : null,
+                      },
+                      {
+                        etiqueta: 'Costo unitario',
+                        valor: movimiento.costoUnitario ? formatBs(movimiento.costoUnitario, 2) : null,
+                      },
+                    ].filter(item => item.valor);
                     return (
-                      <tr key={movimiento.id}>
-                        <td>
-                          <div className="ext-name">
-                            <span className={`ext-avatar mov-${tipoClase}`}>
-                              <span className="material-icons" style={{ fontSize: '1rem' }}>inventory_2</span>
-                            </span>
-                            <div>
-                              <strong>{movimiento.material}</strong>
-                              <span>{fechaHora.hora}</span>
+                      <React.Fragment key={movimiento.id}>
+                        <tr className={expandido ? 'mov-fila is-open' : 'mov-fila'}>
+                          <td>
+                            <div className="ext-name">
+                              <span className={`ext-avatar mov-${tipoClase}`}>
+                                <span className="material-icons" style={{ fontSize: '1rem' }}>inventory_2</span>
+                              </span>
+                              <div>
+                                <strong>{movimiento.material}</strong>
+                                <span>{fechaHora.hora}</span>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="col-tipo">
-                          <span className={`ext-pill ${tipoClase}`}>
-                            <span className="material-icons">{esEntrada ? 'add_box' : 'outbox'}</span>
-                            {esEntrada ? 'Entrada' : 'Salida'}
-                          </span>
-                        </td>
-                        <td className="num">
-                          <strong className="ext-strong" style={{ color: esEntrada ? '#16a34a' : '#dc2626' }}>
-                            {esEntrada ? '+' : '-'}{movimiento.cantidad}
-                          </strong>
-                        </td>
-                        <td className="ext-muted">{movimiento.motivo || '—'}</td>
-                        <td>{movimiento.usuario || 'Sistema'}</td>
-                        <td className="ext-muted">{fechaHora.fecha}</td>
-                      </tr>
+                          </td>
+                          <td className="col-tipo">
+                            <span className={`ext-pill ${tipoClase}`}>
+                              <span className="material-icons">{esEntrada ? 'add_box' : 'outbox'}</span>
+                              {esEntrada ? 'Entrada' : 'Salida'}
+                            </span>
+                          </td>
+                          <td className="num">
+                            <strong className="ext-strong" style={{ color: esEntrada ? '#16a34a' : '#dc2626' }}>
+                              {esEntrada ? '+' : '-'}{movimiento.cantidad}
+                            </strong>
+                          </td>
+                          <td className="ext-muted">{movimiento.motivo || '—'}</td>
+                          <td>
+                            <div className="mov-responsable">
+                              <strong>{movimiento.responsable || movimiento.usuario || 'Sistema'}</strong>
+                              {movimiento.usuario && movimiento.usuario !== movimiento.responsable ? (
+                                <small>{movimiento.usuario}</small>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="num ext-muted">
+                            {movimiento.costoTotal ? formatBs(movimiento.costoTotal, 2) : '—'}
+                          </td>
+                          <td className="ext-muted">{fechaHora.fecha}</td>
+                          <td className="col-expandir">
+                            <button
+                              type="button"
+                              className="mov-expandir"
+                              aria-expanded={expandido}
+                              aria-label={expandido ? 'Ocultar detalle' : 'Ver detalle'}
+                              onClick={() => setExpandidoId(expandido ? null : movimiento.id)}
+                            >
+                              <span className="material-icons">{expandido ? 'expand_less' : 'expand_more'}</span>
+                            </button>
+                          </td>
+                        </tr>
+                        {expandido && (
+                          <tr className="mov-detalle-row">
+                            <td colSpan={8}>
+                              {detalle.length > 0 ? (
+                                <div className="mov-detalle-grid">
+                                  {detalle.map(item => (
+                                    <div className="mov-detalle-item" key={item.etiqueta}>
+                                      <span>{item.etiqueta}</span>
+                                      <strong>{item.valor}</strong>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="mov-detalle-vacio">Sin datos adicionales registrados para este movimiento.</p>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
@@ -355,6 +440,30 @@ const InventarioMovimientos: React.FC = () => {
                     <div className="form-group">
                       <label htmlFor="motivo">Motivo</label>
                       <input id="motivo" name="motivo" type="text" value={nuevo.motivo} onChange={handleChange} placeholder="Ej. Compra a proveedor" />
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label htmlFor="responsable">Responsable</label>
+                        <input
+                          id="responsable"
+                          name="responsable"
+                          type="text"
+                          value={nuevo.responsable}
+                          onChange={handleChange}
+                          placeholder="Persona que registra el movimiento"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="destino">Destino</label>
+                        <input
+                          id="destino"
+                          name="destino"
+                          type="text"
+                          value={nuevo.destino}
+                          onChange={handleChange}
+                          placeholder="Ej. Almacén central"
+                        />
+                      </div>
                     </div>
                     {formError && (
                       <div className="form-group" style={{ color: '#dc2626' }} role="alert">

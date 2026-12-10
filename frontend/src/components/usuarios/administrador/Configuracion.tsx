@@ -26,6 +26,10 @@ interface FormularioHito {
   etiqueta: string;
   monto: string;
   fechaLimite: string;
+  duracion: string;
+  tipo: 'induccion' | 'evaluacion';
+  notaContinuaMax: string;
+  notaProcesualMax: string;
   activo: boolean;
 }
 
@@ -35,6 +39,10 @@ const formularioHitoVacio: FormularioHito = {
   etiqueta: '',
   monto: '',
   fechaLimite: '',
+  duracion: '',
+  tipo: 'evaluacion',
+  notaContinuaMax: '15',
+  notaProcesualMax: '10',
   activo: true,
 };
 
@@ -118,6 +126,10 @@ const Configuracion: React.FC = () => {
       etiqueta: hito.etiqueta,
       monto: String(hito.monto),
       fechaLimite: hito.fechaLimiteISO ? String(hito.fechaLimiteISO).slice(0, 10) : '',
+      duracion: hito.duracion ?? '',
+      tipo: hito.tipo === 'induccion' ? 'induccion' : 'evaluacion',
+      notaContinuaMax: String(hito.notaContinuaMax ?? 15),
+      notaProcesualMax: String(hito.notaProcesualMax ?? 10),
       activo: Boolean(hito.activo),
     });
   };
@@ -138,6 +150,10 @@ const Configuracion: React.FC = () => {
         etiqueta: formHito.etiqueta.trim(),
         monto: Number(formHito.monto) || 0,
         fechaLimite: formHito.fechaLimite || null,
+        duracion: formHito.duracion.trim() || null,
+        tipo: formHito.tipo,
+        notaContinuaMax: Number(formHito.notaContinuaMax) || 0,
+        notaProcesualMax: Number(formHito.notaProcesualMax) || 0,
         activo: formHito.activo,
       };
       if (editandoHito) {
@@ -343,6 +359,51 @@ const Configuracion: React.FC = () => {
                         onChange={(e) => setFormHito((f) => ({ ...f, fechaLimite: e.target.value }))}
                       />
                     </label>
+                    <label className="hitos-field">
+                      <span>Duración</span>
+                      <input
+                        className="config-text-input"
+                        type="text"
+                        value={formHito.duracion}
+                        onChange={(e) => setFormHito((f) => ({ ...f, duracion: e.target.value }))}
+                        placeholder="Ej. 2 semanas"
+                      />
+                    </label>
+                    <label className="hitos-field">
+                      <span>Tipo</span>
+                      <select
+                        className="config-select"
+                        value={formHito.tipo}
+                        onChange={(e) =>
+                          setFormHito((f) => ({ ...f, tipo: e.target.value === 'induccion' ? 'induccion' : 'evaluacion' }))
+                        }
+                      >
+                        <option value="evaluacion">Evaluación</option>
+                        <option value="induccion">Inducción</option>
+                      </select>
+                    </label>
+                    <label className="hitos-field">
+                      <span>Nota continua máx.</span>
+                      <input
+                        className="config-number-input"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={formHito.notaContinuaMax}
+                        onChange={(e) => setFormHito((f) => ({ ...f, notaContinuaMax: e.target.value }))}
+                      />
+                    </label>
+                    <label className="hitos-field">
+                      <span>Nota procesual máx.</span>
+                      <input
+                        className="config-number-input"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={formHito.notaProcesualMax}
+                        onChange={(e) => setFormHito((f) => ({ ...f, notaProcesualMax: e.target.value }))}
+                      />
+                    </label>
                     <label className="hitos-check">
                       <input
                         type="checkbox"
@@ -382,7 +443,9 @@ const Configuracion: React.FC = () => {
                           <h3 className="config-item-title">Hito {hito.numero} · {hito.etiqueta}</h3>
                           <p className="config-item-description">
                             {hito.semestre} · Bs {Number(hito.monto).toFixed(2)} · Límite {hito.fechaLimite || '—'} ·{' '}
-                            {hito.activo ? 'Activo' : 'Inactivo'}
+                            {hito.tipo === 'induccion' ? 'Inducción' : 'Evaluación'}
+                            {hito.duracion ? ` · ${hito.duracion}` : ''} · Nota continua {Number(hito.notaContinuaMax).toFixed(2)} / procesual{' '}
+                            {Number(hito.notaProcesualMax).toFixed(2)} · {hito.activo ? 'Activo' : 'Inactivo'}
                           </p>
                         </div>
                         <div className="config-item-control">

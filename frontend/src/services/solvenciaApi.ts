@@ -15,6 +15,10 @@ export interface Hito {
   monto: number;
   fechaLimite: string | null;
   fechaLimiteISO: string | null;
+  duracion: string | null;
+  tipo: 'induccion' | 'evaluacion';
+  notaContinuaMax: number;
+  notaProcesualMax: number;
   activo: number;
 }
 
@@ -94,6 +98,10 @@ export interface HitoPayload {
   etiqueta: string;
   monto?: number;
   fechaLimite?: string | null;
+  duracion?: string | null;
+  tipo?: 'induccion' | 'evaluacion';
+  notaContinuaMax?: number;
+  notaProcesualMax?: number;
   activo?: boolean | number;
 }
 
