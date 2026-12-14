@@ -2,7 +2,7 @@
 
 # ODONTO-PRO
 
-
+Proyecto universitario 
 Plataforma web para la Clínica Odontológica Unifranz.
 
 ## Estructura
